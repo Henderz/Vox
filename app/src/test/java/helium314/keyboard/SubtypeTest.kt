@@ -5,6 +5,7 @@ import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.keyboard.internal.keyboard_parser.LocaleKeyboardInfos
 import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
@@ -12,7 +13,10 @@ import helium314.keyboard.latin.utils.LayoutType
 import helium314.keyboard.latin.utils.POPUP_KEYS_LAYOUT
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.SubtypeUtilsAdditional
+import helium314.keyboard.latin.utils.getResourceSubtypes
+import helium314.keyboard.latin.utils.locale
 import helium314.keyboard.latin.utils.prefs
+import java.io.File
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -61,11 +65,64 @@ class SubtypeTest {
         SubtypeUtilsAdditional.changeAdditionalSubtype(from.toSettingsSubtype(), to, latinIME)
         assertEquals(to, SubtypeSettings.getEnabledSubtypes(false).single().toSettingsSubtype())
 
-        // change the new subtype to effectively be the same as original resource subtype
-        val toNew = to.withoutLayout(LayoutType.SYMBOLS)
-        assertEquals(from.toSettingsSubtype(), toNew)
+        // change the new subtype back to the original resource subtype (which may itself
+        // carry a regional SYMBOLS layout, so revert to it directly instead of assuming none)
+        val toNew = from.toSettingsSubtype()
         SubtypeUtilsAdditional.changeAdditionalSubtype(to, toNew, latinIME)
         assertEquals(emptyList(), SubtypeSettings.getAdditionalSubtypes().map { it.toSettingsSubtype() })
         assertEquals(from.toSettingsSubtype(), SubtypeSettings.getEnabledSubtypes(false).single().toSettingsSubtype())
+    }
+
+    @Test fun symbolsOverrideCanBeRemoved() {
+        clearSubtypePrefs()
+        val from = SubtypeSettings.getResourceSubtypesForLocale("es".constructLocale()).first()
+        SubtypeSettings.addEnabledSubtype(latinIME.prefs(), from)
+        assertEquals("symbols_es", from.toSettingsSubtype().layoutName(LayoutType.SYMBOLS))
+
+        // removing the SYMBOLS override differs from the resource subtype, so the subtype
+        // must stay enabled as an additional subtype instead of vanishing or colliding
+        val noSymbols = from.toSettingsSubtype().withoutLayout(LayoutType.SYMBOLS)
+        assertEquals(null, noSymbols.layoutName(LayoutType.SYMBOLS))
+        assertTrue(!noSymbols.isSameAsDefault())
+        SubtypeUtilsAdditional.changeAdditionalSubtype(from.toSettingsSubtype(), noSymbols, latinIME)
+        assertEquals(listOf(noSymbols), SubtypeSettings.getAdditionalSubtypes().map { it.toSettingsSubtype() })
+        assertEquals(listOf(noSymbols), SubtypeSettings.getEnabledSubtypes(false).map { it.toSettingsSubtype() })
+        clearSubtypePrefs()
+    }
+
+    @Test fun allResourceSubtypeLayoutsExist() {
+        // a typo in a KeyboardLayoutSet extra value in method.xml would silently fall back to
+        // the default layout in LayoutUtils.getContent, so check all referenced layouts exist
+        val layoutsDir = File("src/main/assets/layouts")
+        assertTrue(layoutsDir.isDirectory)
+        var checked = 0
+        var symbolsOverrides = 0
+        getResourceSubtypes(latinIME.resources).forEach { subtype ->
+            val layouts = LayoutType.getLayoutMap(subtype.toSettingsSubtype().getExtraValueOf(ExtraValue.KEYBOARD_LAYOUT_SET) ?: "")
+            layouts.forEach { (type, name) ->
+                // "+" layouts have no own file, they extend the base layout by locale extra keys
+                val fileName = if (type == LayoutType.MAIN) name.removeSuffix("+") else name
+                val exists = File(layoutsDir, type.name.lowercase()).listFiles()
+                    ?.any { it.name.startsWith("$fileName.") } == true
+                assertTrue(exists, "no layout file for $type layout $name of subtype ${subtype.locale()}")
+                checked++
+                if (type == LayoutType.SYMBOLS) symbolsOverrides++
+            }
+        }
+        assertTrue(checked >= 40, "expected to check at least 40 layout references, but found $checked")
+        // guard against a typo on the layout-TYPE side silently dropping an override
+        // (22 regional + 6 arabic SYMBOLS overrides at the time of writing)
+        assertTrue(symbolsOverrides >= 28, "expected at least 28 SYMBOLS overrides, but found $symbolsOverrides")
+        assertEquals("symbols_de",
+            SubtypeSettings.getResourceSubtypesForLocale("de".constructLocale()).first().toSettingsSubtype().layoutName(LayoutType.SYMBOLS))
+    }
+
+    private fun clearSubtypePrefs() {
+        latinIME.prefs().edit()
+            .putString(Settings.PREF_ADDITIONAL_SUBTYPES, "")
+            .putString(Settings.PREF_ENABLED_SUBTYPES, "")
+            .remove(Settings.PREF_SELECTED_SUBTYPE)
+            .apply()
+        SubtypeSettings.reloadEnabledSubtypes(latinIME)
     }
 }
