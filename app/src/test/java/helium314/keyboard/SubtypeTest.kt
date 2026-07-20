@@ -5,6 +5,7 @@ import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.keyboard.internal.keyboard_parser.LocaleKeyboardInfos
 import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.common.Constants.Separators
 import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.Settings
@@ -87,6 +88,37 @@ class SubtypeTest {
         SubtypeUtilsAdditional.changeAdditionalSubtype(from.toSettingsSubtype(), noSymbols, latinIME)
         assertEquals(listOf(noSymbols), SubtypeSettings.getAdditionalSubtypes().map { it.toSettingsSubtype() })
         assertEquals(listOf(noSymbols), SubtypeSettings.getEnabledSubtypes(false).map { it.toSettingsSubtype() })
+        clearSubtypePrefs()
+    }
+
+    @Test fun stalePrefsHealAfterResourceSubtypeChange() {
+        clearSubtypePrefs()
+        val prefs = latinIME.prefs()
+        val de = SubtypeSettings.getResourceSubtypesForLocale("de".constructLocale()).first()
+        val canonical = de.toSettingsSubtype()
+        assertEquals("symbols_de", canonical.layoutName(LayoutType.SYMBOLS))
+        // second enabled subtype that sorts before de, so healing must really match, not just take the first
+        val ca = SubtypeSettings.getResourceSubtypesForLocale("ca".constructLocale()).first().toSettingsSubtype()
+
+        // simulate prefs written by a version whose de subtype had no SYMBOLS layout in method.xml
+        val stale = canonical.withoutLayout(LayoutType.SYMBOLS)
+        prefs.edit().putString(Settings.PREF_ENABLED_SUBTYPES, ca.toPref() + Separators.SETS + stale.toPref()).apply()
+        prefs.edit().putString(Settings.PREF_SELECTED_SUBTYPE, stale.toPref()).apply()
+        SubtypeSettings.reloadEnabledSubtypes(latinIME)
+
+        // the enabled subtype resolves to the current resource subtype, and the pref is healed
+        assertEquals(listOf(ca, canonical), SubtypeSettings.getEnabledSubtypes(false).map { it.toSettingsSubtype() })
+        assertEquals(ca.toPref() + Separators.SETS + canonical.toPref(), prefs.getString(Settings.PREF_ENABLED_SUBTYPES, ""))
+
+        // the selected subtype falls back to the locale+main layout match (not the first enabled) and heals its pref
+        assertEquals(canonical, SubtypeSettings.getSelectedSubtype(prefs).toSettingsSubtype())
+        assertEquals(canonical.toPref(), prefs.getString(Settings.PREF_SELECTED_SUBTYPE, ""))
+
+        // edits through the subtype settings take effect on the healed prefs
+        val edited = canonical.withLayout(LayoutType.SYMBOLS, "symbols_arabic")
+        SubtypeUtilsAdditional.changeAdditionalSubtype(canonical, edited, latinIME)
+        assertEquals(listOf(ca, edited), SubtypeSettings.getEnabledSubtypes(false).map { it.toSettingsSubtype() })
+        assertEquals(edited, SubtypeSettings.getSelectedSubtype(prefs).toSettingsSubtype())
         clearSubtypePrefs()
     }
 
