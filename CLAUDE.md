@@ -21,7 +21,7 @@ Open the finished run and download the `VoxKeyboard_….apk` artifact. It is not
 
 ## Building locally
 
-Needs JDK 17 and the Android SDK. The SDK platform and NDK versions are set in `app/build.gradle.kts`.
+Needs JDK 17 (21 for the unit tests) and the Android SDK. The SDK platform and NDK versions are set in `app/build.gradle.kts`.
 
 ```sh
 ./gradlew assembleDebug -PabiFilters=arm64-v8a   # same as CI, APK is in app/build/outputs/apk/debug
