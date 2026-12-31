@@ -7,9 +7,9 @@ Android keyboard based on [HeliBoard](https://github.com/HeliBorg/HeliBoard). Ko
 - **The app must never have the `android.permission.INTERNET` permission.** Not in our manifest, and not through a dependency.
   Any `./gradlew assemble…` fails if the merged manifest contains it (`CheckNoInternetPermission` in `app/build.gradle.kts`), and the
   build workflow checks the finished APK again. Never remove, weaken or bypass these checks. If a dependency brings the permission in, drop the dependency.
-- `app/vox-test.keystore` is a **test-only** key whose password is in `app/build.gradle.kts`. It may be committed only because this repository is private.
-  Never use it for a published release, and never commit a real signing key.
-  If the repository is ever made public, treat the test key as compromised.
+- **This repository is public. Never commit a signing key or password**, not even for testing, and never print them in a workflow.
+  Build logs and artifacts are public too. The test key exists only in the GitHub Actions secrets and in the owner's backup.
+  The key `app/vox-test.keystore` in the early history is burned: never sign anything with it.
 
 ## Building without a computer (GitHub Actions)
 
@@ -18,6 +18,23 @@ Android keyboard based on [HeliBoard](https://github.com/HeliBorg/HeliBoard). Ko
 Open the finished run and download the `VoxKeyboard_….apk` artifact. It is not zipped, so it can be installed directly.
 
 `.github/workflows/build-test-auto.yml` runs the unit tests on pull requests that change `app/src/main/java`, and on manual runs.
+
+### Signing key
+
+Builds are signed with a test key from two repository secrets (Settings → Secrets and variables → Actions):
+
+- `VOX_KEYSTORE_PASSWORD`: the password of the keystore, at least 6 characters
+- `VOX_KEYSTORE_BASE64`: the keystore file, encoded as base64. The key alias must be `vox`
+
+Without them, which includes pull requests from forks, the workflow still builds and checks the app, but then fails without uploading an APK.
+To create a key (needs Java, asks for the new password):
+
+```sh
+keytool -genkeypair -keystore vox.keystore -storetype PKCS12 -alias vox -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Vox Keyboard Test Key"
+base64 -w0 vox.keystore
+```
+
+GitHub never shows a secret again, so the owner must keep a private backup of the keystore and password.
 
 ## Building locally
 
@@ -29,8 +46,9 @@ Needs JDK 17 (21 for the unit tests) and the Android SDK. The SDK platform and N
 ./gradlew testRunTestsUnitTest                   # unit tests, same as CI
 ```
 
-Debug builds are always signed with the test key, so they install over each other. Changing the key, or lowering `versionCode`,
-means the app has to be uninstalled first, which deletes its settings and learned words. Release builds are not signed.
+Local debug builds use the machine's own debug key, unless `VOX_KEYSTORE_FILE` and `VOX_KEYSTORE_PASSWORD` are set in the environment.
+Changing the key, or lowering `versionCode`, means the app has to be uninstalled first, which deletes its settings and learned words.
+Release builds are not signed.
 
 ## Naming
 

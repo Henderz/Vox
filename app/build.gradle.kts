@@ -26,13 +26,17 @@ android {
     }
 
     signingConfigs {
-        // committed test-only key, so that debug builds from any machine install over each other
-        // never use it for a published release
+        // CI provides the test key from GitHub secrets, so that its debug builds install over each other
+        // without it, the default debug key of the machine is used. Never commit a key, the repository is public
         getByName("debug") {
-            storeFile = file("vox-test.keystore")
-            storePassword = "vox-test"
-            keyAlias = "vox-test"
-            keyPassword = "vox-test"
+            val keystore = providers.environmentVariable("VOX_KEYSTORE_FILE").orNull
+            if (!keystore.isNullOrEmpty()) {
+                val password = providers.environmentVariable("VOX_KEYSTORE_PASSWORD").get()
+                storeFile = file(keystore)
+                storePassword = password
+                keyAlias = "vox"
+                keyPassword = password
+            }
         }
     }
 
