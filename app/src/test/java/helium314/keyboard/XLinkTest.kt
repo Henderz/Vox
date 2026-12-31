@@ -74,8 +74,6 @@ class XLinkTest { // Without the X, SubtypeTests fail with ClassCastException. W
         val url = URL(link)
         val connection = url.openConnection() as HttpURLConnection
         connection.requestMethod = "HEAD"
-        if (url.host == "www.reddit.com" && connection.responseCode == 403)
-            return // reddit refuses automated requests, so this doesn't mean that the link is dead
         if (connection.responseCode != 200)
             println("error checking $link")
         assertEquals(200, connection.responseCode, link)
