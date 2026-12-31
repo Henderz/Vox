@@ -17,6 +17,7 @@ jobs:
   build:
 
     runs-on: ubuntu-latest
+    timeout-minutes: 20 # a hanging test would otherwise block the runner for 6 hours
 
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +25,7 @@ jobs:
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21' # Robolectric needs it for the SDK set in robolectric.properties
           distribution: 'temurin'
 
       - uses: gradle/actions/setup-gradle@v3

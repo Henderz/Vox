@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationVariant
 
 plugins {
@@ -10,16 +11,32 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "helium314.keyboard"
+        applicationId = "com.vox.keyboard" // the code namespace below stays helium314.keyboard, native code depends on it
         minSdk = 21
         targetSdk = 37
         versionCode = 4301
         versionName = "4.3-beta2"
         ndk {
             abiFilters.clear()
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+            // all ABIs by default, use e.g. -PabiFilters=arm64-v8a to build only some of them
+            abiFilters.addAll(providers.gradleProperty("abiFilters").orNull?.split(",")
+                ?: listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
         }
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+    }
+
+    signingConfigs {
+        // CI provides the test key from GitHub secrets, so that its debug builds install over each other
+        // without it, the default debug key of the machine is used. Never commit a key, the repository is public
+        getByName("debug") {
+            val keystore = providers.environmentVariable("KEYSTORE_FILE").orNull
+            if (!keystore.isNullOrEmpty()) {
+                storeFile = file(keystore)
+                storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("KEY_PASSWORD").get()
+            }
+        }
     }
 
     buildTypes {
@@ -40,7 +57,6 @@ android {
             // and for better performance in case users want to install a debug APK
             isMinifyEnabled = true
             isJniDebuggable = false
-            applicationIdSuffix = ".debug"
         }
         create("runTests") { // build variant for running tests on CI that skips tests known to fail
             isMinifyEnabled = false
@@ -51,7 +67,6 @@ android {
             isMinifyEnabled = false
             isJniDebuggable = false
             signingConfig = signingConfigs.getByName("debug")
-            applicationIdSuffix = ".debug"
             //isDefault = true // would be nice as default, but breaks unit test handling in Android Studio
         }
 
@@ -66,7 +81,7 @@ android {
             }
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "HeliBoard_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    output.outputFileName = "VoxKeyboard_${defaultConfig.versionName}-${variant.buildType}.apk"
                 }
             }
         }
@@ -113,6 +128,28 @@ android {
     lint {
         abortOnError = true
     }
+}
+
+// Privacy rule: the app must never be able to access the network, see CLAUDE.md
+abstract class CheckNoInternetPermission : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        if ("android.permission.INTERNET" in mergedManifest.get().asFile.readText())
+            throw GradleException("The merged manifest contains android.permission.INTERNET, which is not allowed in this app. "
+                + "If a dependency adds it, app/build/outputs/logs/manifest-merger-*-report.txt shows which one.")
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val variantName = variant.name.replaceFirstChar { it.uppercase() }
+    val checkTask = tasks.register<CheckNoInternetPermission>("check${variantName}NoInternetPermission") {
+        mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+    }
+    tasks.matching { it.name == "assemble$variantName" }.configureEach { dependsOn(checkTask) }
 }
 
 dependencies {
