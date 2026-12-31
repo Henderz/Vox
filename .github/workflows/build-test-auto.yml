@@ -17,7 +17,7 @@ jobs:
   build:
 
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20 # a hanging test would otherwise block the runner for 6 hours
 
     steps:
       - uses: actions/checkout@v4
@@ -34,11 +34,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build with Gradle
-        # TEMPORARY diagnostics
-        timeout-minutes: 11
-        run: |
-          (sleep 540; for p in $(pgrep -f "Gradle Test Executor"); do echo "THREADDUMP $p"; jstack $p; done) &
-          ./gradlew testRunTestsUnitTest
+        run: ./gradlew testRunTestsUnitTest
 
       - name: Archive reports for failed job
         uses: actions/upload-artifact@v4

@@ -111,12 +111,6 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { // TEMPORARY diagnostics
-                it.testLogging {
-                    events("started", "passed", "failed", "skipped")
-                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
-                }
-            }
         }
     }
 
