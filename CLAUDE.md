@@ -21,20 +21,17 @@ Open the finished run and download the `VoxKeyboard_….apk` artifact. It is not
 
 ### Signing key
 
-Builds are signed with a test key from two repository secrets (Settings → Secrets and variables → Actions):
+Builds are signed with a test key from these repository secrets (Settings → Secrets and variables → Actions):
 
-- `VOX_KEYSTORE_PASSWORD`: the password of the keystore, at least 6 characters
-- `VOX_KEYSTORE_BASE64`: the keystore file, encoded as base64. The key alias must be `vox`
+- `KEYSTORE_BASE64`: the PKCS12 keystore file, encoded as base64
+- `KEYSTORE_PASSWORD`: the password of the keystore
+- `KEY_ALIAS`: the name of the key in the keystore
+- `KEY_PASSWORD`: the password of the key. For PKCS12 it is normally the same as `KEYSTORE_PASSWORD`
 
-Without them, which includes pull requests from forks, the workflow still builds and checks the app, but then fails without uploading an APK.
-To create a key (needs Java, asks for the new password):
+If one is missing, which includes pull requests from forks, the workflow fails without building an APK. There is no fallback key.
+It also fails if the APK is signed with any other key than the one in the secrets, or with the burned key.
 
-```sh
-keytool -genkeypair -keystore vox.keystore -storetype PKCS12 -alias vox -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Vox Keyboard Test Key"
-base64 -w0 vox.keystore
-```
-
-GitHub never shows a secret again, so the owner must keep a private backup of the keystore and password.
+GitHub never shows a secret again, so the owner must keep a private backup of the keystore, alias and passwords.
 
 ## Building locally
 
@@ -46,7 +43,8 @@ Needs JDK 17 (21 for the unit tests) and the Android SDK. The SDK platform and N
 ./gradlew testRunTestsUnitTest                   # unit tests, same as CI
 ```
 
-Local debug builds use the machine's own debug key, unless `VOX_KEYSTORE_FILE` and `VOX_KEYSTORE_PASSWORD` are set in the environment.
+Local debug builds use the machine's own debug key, unless `KEYSTORE_FILE` (a path), `KEYSTORE_PASSWORD`, `KEY_ALIAS`
+and `KEY_PASSWORD` are set in the environment.
 Changing the key, or lowering `versionCode`, means the app has to be uninstalled first, which deletes its settings and learned words.
 Release builds are not signed.
 

@@ -31,18 +31,32 @@ jobs:
       # secrets are not available for pull requests from forks
       - name: Load signing key
         env:
-          VOX_KEYSTORE_BASE64: ${{ secrets.VOX_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$VOX_KEYSTORE_BASE64" ]; then
-            (umask 077; base64 -di <<< "$VOX_KEYSTORE_BASE64" > "$RUNNER_TEMP/vox.keystore")
-            echo "VOX_KEYSTORE_FILE=$RUNNER_TEMP/vox.keystore" >> "$GITHUB_ENV"
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::The secret $name is missing, see CLAUDE.md"; exit 1; fi
+          done
+          keystore="$RUNNER_TEMP/signing.keystore"
+          (umask 077; base64 -di <<< "$KEYSTORE_BASE64" > "$keystore")
+          # keytool's own output is hidden, because logs are public
+          if ! keytool -list -keystore "$keystore" -storepass:env KEYSTORE_PASSWORD > /dev/null 2>&1; then
+            echo "::error::Can't open the keystore: KEYSTORE_BASE64 or KEYSTORE_PASSWORD is wrong"; exit 1
           fi
+          if ! keytool -exportcert -keystore "$keystore" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" > "$RUNNER_TEMP/signing.der" 2> /dev/null; then
+            echo "::error::The keystore has no key with the alias in KEY_ALIAS"; exit 1
+          fi
+          echo "KEYSTORE_FILE=$keystore" >> "$GITHUB_ENV"
 
       # also fails if the merged manifest contains the INTERNET permission, see app/build.gradle.kts
       - name: Build with Gradle
         run: ./gradlew assembleDebug -PabiFilters=arm64-v8a
         env:
-          VOX_KEYSTORE_PASSWORD: ${{ secrets.VOX_KEYSTORE_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
       # checks the file that is actually going to be installed
       - name: Verify APK
@@ -60,17 +74,17 @@ jobs:
       # an APK with any other key would not install as an update, so it must not be uploaded
       - name: Verify signature
         env:
-          VOX_KEYSTORE_PASSWORD: ${{ secrets.VOX_KEYSTORE_PASSWORD }}
+          # certificate of the burned key from the early history, see CLAUDE.md
+          BURNED_KEY_SHA256: bdb193f1c78871de7f43c03a3b8268f28189291d000e7390405a1d3081c264cd
         run: |
-          if [ -z "$VOX_KEYSTORE_FILE" ]; then
-            echo "::error::Not signed with the test key: add the secrets VOX_KEYSTORE_BASE64 and VOX_KEYSTORE_PASSWORD, see CLAUDE.md"
-            exit 1
-          fi
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          expected=$(keytool -exportcert -keystore "$VOX_KEYSTORE_FILE" -storepass:env VOX_KEYSTORE_PASSWORD -alias vox | sha256sum | cut -d' ' -f1)
-          actual=$("$tools/apksigner" verify --print-certs app/build/outputs/apk/debug/*.apk)
-          echo "$actual"
-          grep -q "$expected" <<< "$actual" || { echo "::error::not signed with the test key"; exit 1; }
+          expected=$(sha256sum < "$RUNNER_TEMP/signing.der" | cut -d' ' -f1)
+          # only the fingerprints are printed, they are not secret
+          actual=$("$tools/apksigner" verify --print-certs app/build/outputs/apk/debug/*.apk | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
+          echo "Certificate of the key in the secrets: $expected"
+          echo "Certificate of the APK:                $actual"
+          if [ "$actual" = "$BURNED_KEY_SHA256" ]; then echo "::error::APK is signed with the burned key"; exit 1; fi
+          if [ "$actual" != "$expected" ]; then echo "::error::APK is not signed with the key in the secrets"; exit 1; fi
 
       # not zipped, so it can be downloaded and installed directly on a phone
       - name: Upload APK
@@ -88,3 +102,7 @@ jobs:
             */build/reports
             app/build/outputs/logs
         if: ${{ failure() }}
+
+      - name: Delete signing key
+        run: rm -f "$RUNNER_TEMP/signing.keystore"
+        if: ${{ always() }}

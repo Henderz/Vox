@@ -29,13 +29,12 @@ android {
         // CI provides the test key from GitHub secrets, so that its debug builds install over each other
         // without it, the default debug key of the machine is used. Never commit a key, the repository is public
         getByName("debug") {
-            val keystore = providers.environmentVariable("VOX_KEYSTORE_FILE").orNull
+            val keystore = providers.environmentVariable("KEYSTORE_FILE").orNull
             if (!keystore.isNullOrEmpty()) {
-                val password = providers.environmentVariable("VOX_KEYSTORE_PASSWORD").get()
                 storeFile = file(keystore)
-                storePassword = password
-                keyAlias = "vox"
-                keyPassword = password
+                storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("KEY_PASSWORD").get()
             }
         }
     }
