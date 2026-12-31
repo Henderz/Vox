@@ -17,6 +17,7 @@ jobs:
   build:
 
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +34,11 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build with Gradle
-        run: ./gradlew testRunTestsUnitTest
+        # TEMPORARY diagnostics
+        timeout-minutes: 11
+        run: |
+          (sleep 540; for p in $(pgrep -f "Gradle Test Executor"); do echo "THREADDUMP $p"; jstack $p; done) &
+          ./gradlew testRunTestsUnitTest
 
       - name: Archive reports for failed job
         uses: actions/upload-artifact@v4
