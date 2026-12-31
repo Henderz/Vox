@@ -76,7 +76,7 @@ class XLinkTest { // Without the X, SubtypeTests fail with ClassCastException. W
         connection.requestMethod = "HEAD"
         if (connection.responseCode != 200)
             println("error checking $link")
-        assertEquals(200, connection.responseCode)
+        assertEquals(200, connection.responseCode, link)
     }
 
     private fun checkWikiLink(link: String) {
@@ -84,7 +84,7 @@ class XLinkTest { // Without the X, SubtypeTests fail with ClassCastException. W
         val connection = url.openConnection() as HttpURLConnection
         if (connection.responseCode != 200)
             println("error checking $link")
-        assertEquals(200, connection.responseCode)
+        assertEquals(200, connection.responseCode, link)
         val text = connection.getInputStream().reader().readText()
         if ("Create new page" in text)
             println("error checking wiki $link")
