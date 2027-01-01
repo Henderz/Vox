@@ -171,7 +171,8 @@ internal class PhraseProcessor(
     /** Removes audio that is not needed any more. The detector may still report speech that started a moment ago. */
     private fun trim() {
         val keepFrom = if (phraseStart != NONE) phraseStart else end - SAMPLE_RATE - msToSamples(config.leadMs + config.minSpeechMs)
-        val remove = (keepFrom - start).toInt()
+        // a phrase may start after what the detector has, if the one before was finished while speaking
+        val remove = (minOf(keepFrom, detected) - start).toInt()
         if (remove < SAMPLE_RATE) return // not worth copying
         audio.copyInto(audio, 0, remove, size)
         audio.fill(0f, size - remove, size)

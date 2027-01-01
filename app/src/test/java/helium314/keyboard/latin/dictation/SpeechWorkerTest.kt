@@ -208,6 +208,18 @@ class SpeechWorkerTest {
         assertEquals(1, done)
     }
 
+    @Test fun veryShortAudioAfterSwitchingWhileSpeaking() {
+        start()
+        speak(1, 1500)
+        queue.add(QueueItem.Switch(receiver), queue.position)
+        work()
+        assertTrue(queue.add(ShortArray(1) { 327 }))
+        work()
+        speak(2, 1000); speak(0, 600)
+        assertEquals(SpeechWorker.LoadState.LOADED, worker.loadState)
+        assertTrue(receiver.text.endsWith("2"), receiver.text)
+    }
+
     @Test fun discardedPhraseNeverArrives() {
         start()
         speak(1, 1000)
