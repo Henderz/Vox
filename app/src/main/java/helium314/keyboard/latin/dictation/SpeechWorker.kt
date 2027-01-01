@@ -82,6 +82,7 @@ internal class SpeechWorker(
 
     /** Does one piece of work, waiting for it if [wait]. Returns false if there was nothing to do. */
     fun step(wait: Boolean = true): Boolean {
+        if (tools != null) loadWanted = false // otherwise it would be loaded again after unloading
         if (reloadWanted && (tools == null || processor?.isEmpty == true)) {
             reloadWanted = false
             if (tools != null) {
@@ -109,6 +110,13 @@ internal class SpeechWorker(
         working = true
         try {
             process(item)
+        } catch (_: RuntimeException) {
+            // error in the native library. The keyboard must survive this, and the user can try again. Never log it,
+            // because we can't know what the message contains.
+            runCatching { unload() }
+            processor = null
+            tools = null
+            loadState = LoadState.FAILED
         } finally {
             working = false
         }

@@ -11,13 +11,14 @@ class SpeechWorkerTest {
     private var transcriptionMs = 50L
     private var loadFails = 0
     private var lowMemory = false
+    private var transcriptionFails = false
     private var loads = 0
     private var closed = 0
     private val clips = mutableListOf<Int>() // lengths in ms
     private val loadStates = mutableListOf<SpeechWorker.LoadState>()
 
     private val recognizer = FakeRecognizer(
-        onClip = { clips.add(samplesToMs(it)); now += transcriptionMs },
+        onClip = { if (transcriptionFails) throw RuntimeException(); clips.add(samplesToMs(it)); now += transcriptionMs },
         onClose = { closed++ }
     )
 
@@ -265,6 +266,36 @@ class SpeechWorkerTest {
         speak(2, 1000); speak(0, 600)
         assertEquals("1 | 2", receiver.text)
         assertEquals(2, receiver.phrases.distinctBy { it.first }.size)
+    }
+
+    @Test fun modelIsNotLoadedAgainAfterUnloading() {
+        start()
+        speak(1, 1000)
+        stop()
+        work()
+        start() // still loaded
+        speak(2, 1000)
+        stop()
+        work()
+        now += 200_000
+        work()
+        assertEquals(SpeechWorker.LoadState.UNLOADED, worker.loadState)
+        assertEquals(1, loads)
+    }
+
+    @Test fun errorWhileTranscribingIsReportedAndCanBeRetried() {
+        start()
+        speak(1, 1000)
+        transcriptionFails = true
+        speak(0, 600)
+        assertEquals(SpeechWorker.LoadState.FAILED, worker.loadState)
+        transcriptionFails = false
+        audio(2, 1000)
+        worker.requestLoad()
+        work()
+        stop()
+        work()
+        assertEquals("2", receiver.text)
     }
 
     @Test fun unloadingWaitsForTheLastPhrase() {

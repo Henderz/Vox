@@ -50,7 +50,7 @@ internal class DictationEngine(
         }
     })
 
-    private var closed = false
+    @Volatile private var closed = false
     private var currentReceiver: PostingReceiver? = null
     private var nextMemoryMeasurement = 0L
 

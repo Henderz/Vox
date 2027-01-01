@@ -10,7 +10,12 @@ internal class FakeRecognizer(private val onClip: (Int) -> Unit = { }, private v
 
     override fun transcribe(samples: FloatArray): String {
         assertEquals(1, running.incrementAndGet()) // never two at once
-        onClip(samples.size)
+        try {
+            onClip(samples.size)
+        } catch (e: RuntimeException) {
+            running.decrementAndGet()
+            throw e
+        }
         val words = mutableListOf<Int>()
         var last = 0
         for (s in samples) {
