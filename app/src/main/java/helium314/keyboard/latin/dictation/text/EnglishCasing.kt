@@ -252,7 +252,8 @@ internal object EnglishCasing {
         return if (open.endsWith('.') && '.' !in open.dropLast(1)) open.dropLast(1) else open
     }
 
-    private fun staysLowercase(word: String, next: String?): Boolean {
+    /** Whether the word must not get a capital at the start of a sentence, e.g. because it's a command. */
+    fun staysLowercase(word: String, next: String?): Boolean {
         val core = core(word.trimStartOf(LEAD_OPENERS))
         if (core == "etc" || core == "vs" || core in CLI_ONLY_COMMANDS) return true
         if (next == null || core != "git" && core != "cargo") return false
