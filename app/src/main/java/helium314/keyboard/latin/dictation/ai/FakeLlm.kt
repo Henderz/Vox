@@ -6,7 +6,7 @@ import android.os.Looper
 
 /**
  * Stands in for the real model in debug builds, and always says so. It understands these instructions:
- * "test failure", "test too long" and "test offline", which also makes it unavailable for the next check.
+ * "test failure", "test too long", "test timeout" and "test offline", which also makes it unavailable for the next check.
  */
 internal class FakeLlm : LlmService {
     private val main = Handler(Looper.getMainLooper())
@@ -20,7 +20,7 @@ internal class FakeLlm : LlmService {
         main.postDelayed({ onResult(state) }, 300)
     }
 
-    override fun send(messages: List<LlmMessage>, onResult: (LlmResult) -> Unit): LlmRequest {
+    override fun send(messages: List<LlmMessage>, timeoutMs: Long, onResult: (LlmResult) -> Unit): LlmRequest {
         val instruction = AiPrompt.instruction(messages)
         val result = when {
             "test failure" in instruction.lowercase() -> LlmResult.Failed(LlmState.SERVER_ERROR)
@@ -30,7 +30,7 @@ internal class FakeLlm : LlmService {
                 "\n\nThis is filler text, so there is something to scroll.".repeat(if ("shorter" in instruction.lowercase()) 0 else 12))
         }
         val answer = Runnable { onResult(result) }
-        main.postDelayed(answer, 2000)
+        if ("test timeout" !in instruction.lowercase()) main.postDelayed(answer, 2000)
         return LlmRequest { main.removeCallbacks(answer) }
     }
 

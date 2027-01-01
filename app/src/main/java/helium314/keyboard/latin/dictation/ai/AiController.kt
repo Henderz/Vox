@@ -3,6 +3,8 @@ package helium314.keyboard.latin.dictation.ai
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import androidx.annotation.StringRes
@@ -15,6 +17,7 @@ import helium314.keyboard.latin.dictation.PrivateSession
 internal interface AiHost {
     val context: Context
     val keepAiSessionMs: Long
+    val aiReplyTimeoutMs: Long
     /** For an instruction. */
     fun newDraft(): DictationDraft
     fun startListening()
@@ -59,6 +62,7 @@ internal class AiController(private val host: AiHost, private val service: LlmSe
     private var checks = 0
 
     val isWaiting get() = request != null
+    private val main = Handler(Looper.getMainLooper())
     private val now get() = SystemClock.elapsedRealtime()
 
     // ---- private session ----
@@ -242,8 +246,8 @@ internal class AiController(private val host: AiHost, private val service: LlmSe
         failure = null
         val request = Request(instruction, basedOn ?: session.viewed, now)
         this.request = request
-        request.running = service.send(AiPrompt.messages(session, instruction, request.basedOn)) { result ->
-            if (this.request !== request) return@send // erased or cancelled
+        fun onResult(result: LlmResult) {
+            if (this.request !== request) return // erased, cancelled or too late
             this.request = null
             val message = (result as? LlmResult.Reply)?.let { AiPrompt.message(it.text) }
             if (message != null) {
@@ -255,6 +259,7 @@ internal class AiController(private val host: AiHost, private val service: LlmSe
                 val reason = when (result) {
                     is LlmResult.Failed -> result.state.text
                     LlmResult.TooLong -> R.string.ai_too_long
+                    LlmResult.TimedOut -> R.string.ai_timed_out
                     is LlmResult.Reply -> R.string.ai_empty_reply
                 }
                 failure = Failure(reason, instruction, request.basedOn)
@@ -262,6 +267,15 @@ internal class AiController(private val host: AiHost, private val service: LlmSe
             if (!isOpen) service.release()
             host.update()
         }
+        val timeout = host.aiReplyTimeoutMs
+        request.running = service.send(AiPrompt.messages(session, instruction, request.basedOn), timeout, ::onResult)
+        // never wait forever, even if the other app doesn't answer at all
+        main.postDelayed({
+            if (this.request === request) {
+                request.running?.cancel()
+                onResult(LlmResult.TimedOut)
+            }
+        }, timeout + TIMEOUT_RESERVE_MS)
         host.update()
     }
 
@@ -347,5 +361,6 @@ internal class AiController(private val host: AiHost, private val service: LlmSe
 
     companion object {
         private const val CHECK_INTERVAL_MS = 30_000L
+        private const val TIMEOUT_RESERVE_MS = 2_000L
     }
 }

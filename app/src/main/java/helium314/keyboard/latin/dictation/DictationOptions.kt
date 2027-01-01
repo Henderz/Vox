@@ -33,6 +33,8 @@ internal enum class DictationOption(
         listOf(15, 30, 60, 120, 300, 600, 900, 1800), { (it.keepDraftMs / 1000).toInt() }, { copy(keepDraftMs = it * 1000L) }),
     KEEP_AI_SESSION(R.string.dictation_option_keep_ai, R.string.dictation_option_keep_ai_summary, Unit.SECONDS,
         listOf(60, 120, 300, 600, 900, 1800, 3600), { (it.keepAiSessionMs / 1000).toInt() }, { copy(keepAiSessionMs = it * 1000L) }),
+    AI_REPLY_TIMEOUT(R.string.dictation_option_ai_timeout, R.string.dictation_option_ai_timeout_summary, Unit.SECONDS,
+        listOf(30, 60, 120, 180, 300, 600), { (it.aiReplyTimeoutMs / 1000).toInt() }, { copy(aiReplyTimeoutMs = it * 1000L) }),
     MAX_PHRASE(R.string.dictation_option_max_phrase, R.string.dictation_option_max_phrase_summary, Unit.SECONDS,
         listOf(6, 8, 10, 12, 15, 20), { it.maxPhraseMs / 1000 }, { copy(maxPhraseMs = it * 1000) }),
     SHORT_PAUSES_AFTER(R.string.dictation_option_short_pauses, R.string.dictation_option_short_pauses_summary, Unit.SECONDS,

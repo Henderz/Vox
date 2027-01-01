@@ -140,7 +140,9 @@ class DictationControllerTest {
         val requests = mutableListOf<Pair<List<LlmMessage>, (LlmResult) -> Unit>>()
         var cancelled = 0
         override fun check(onResult: (LlmState) -> Unit) { checks++; onResult(state) }
-        override fun send(messages: List<LlmMessage>, onResult: (LlmResult) -> Unit): LlmRequest {
+        var timeoutMs = 0L
+        override fun send(messages: List<LlmMessage>, timeoutMs: Long, onResult: (LlmResult) -> Unit): LlmRequest {
+            this.timeoutMs = timeoutMs
             requests.add(messages to onResult)
             return LlmRequest { cancelled++ }
         }
@@ -531,6 +533,31 @@ class DictationControllerTest {
         idle()
         assertEquals("1 2", aiText)
         assertEquals("", aiStatus)
+    }
+
+    @Test fun neverWaitsForever() {
+        enhance()
+        click(R.id.ai_friendlier)
+        assertEquals(120_000, llm.timeoutMs)
+        idle(115_000)
+        assertEquals(0, llm.cancelled)
+        idle(10_000)
+        assertEquals(1, llm.cancelled)
+        assertEquals(string(R.string.ai_timed_out), aiStatus)
+        llm.reply("too late")
+        idle()
+        assertEquals("1 2", aiText)
+        // a timer of an older request must not stop the next one
+        click(R.id.ai_friendlier)
+        idle(60_000)
+        llm.reply("one")
+        idle()
+        click(R.id.ai_friendlier)
+        idle(70_000)
+        assertEquals(1, llm.cancelled)
+        llm.reply("two")
+        idle()
+        assertEquals("two", aiText)
     }
 
     @Test fun closingKeepsTheVersions() {

@@ -13,6 +13,8 @@ data class DictationConfig(
     val keepDraftMs: Long = 120_000,
     /** The versions of AI mode. */
     val keepAiSessionMs: Long = 900_000,
+    /** How long AI mode waits for a reply. */
+    val aiReplyTimeoutMs: Long = 120_000,
     val undoMs: Long = 5_000,
     /** A pause this long ends a phrase. */
     val phrasePauseMs: Int = 250,

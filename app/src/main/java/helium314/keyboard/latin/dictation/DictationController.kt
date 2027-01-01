@@ -113,6 +113,7 @@ class DictationController internal constructor(
     private val ai: AiController = AiController(object : AiHost {
         override val context get() = ime
         override val keepAiSessionMs get() = config.keepAiSessionMs
+        override val aiReplyTimeoutMs get() = config.aiReplyTimeoutMs
         override fun newDraft() = this@DictationController.newDraft()
         override fun startListening() = if (engine.isRecording) engine.stop() else this@DictationController.startListening()
         override fun stopListening() {

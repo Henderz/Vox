@@ -14,8 +14,11 @@ internal interface LlmService {
     /** Asks whether the model can be used now. Never sends any text. */
     fun check(onResult: (LlmState) -> Unit)
 
-    /** The messages are only for this request, so they must contain everything the model has to know. Calls back once, unless cancelled. */
-    fun send(messages: List<LlmMessage>, onResult: (LlmResult) -> Unit): LlmRequest
+    /**
+     * The messages are only for this request, so they must contain everything the model has to know. Calls back once, unless
+     * cancelled, and at the latest after [timeoutMs].
+     */
+    fun send(messages: List<LlmMessage>, timeoutMs: Long, onResult: (LlmResult) -> Unit): LlmRequest
 
     /** Nothing will be needed for some time, e.g. because the keyboard is closed. Can be used again later. */
     fun release()
@@ -47,6 +50,7 @@ internal sealed interface LlmResult {
     class Reply(val text: String) : LlmResult
     /** The messages and the answer don't fit into the context of the model. */
     data object TooLong : LlmResult
+    data object TimedOut : LlmResult
     class Failed(val state: LlmState) : LlmResult
 }
 

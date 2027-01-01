@@ -65,6 +65,7 @@
     <string name="ai_insert_version">Insert version %d</string>
     <string name="ai_waiting">Waiting for a reply, %d s</string>
     <string name="ai_too_long">This is too long for the AI model. Nothing was left out or changed.</string>
+    <string name="ai_timed_out">No reply within the time limit. You can change it in Settings, Voice input.</string>
     <string name="ai_empty_reply">The reply had no message in it</string>
     <string name="ai_checking">Checking the connection to your AI</string>
     <string name="ai_loading">The AI model is still loading</string>
@@ -111,6 +112,8 @@
     <string name="dictation_option_keep_draft_summary">How long an unfinished draft stays in memory after you close the pad or leave the text field. Locking the phone always erases it.</string>
     <string name="dictation_option_keep_ai">Keep AI versions after leaving</string>
     <string name="dictation_option_keep_ai_summary">How long the versions of AI mode stay in memory after you close the pad or leave the text field. Locking the phone always erases them.</string>
+    <string name="dictation_option_ai_timeout">Wait for an AI reply</string>
+    <string name="dictation_option_ai_timeout_summary">AI mode stops waiting after this time. Your versions and the instruction stay, so you can try again.</string>
     <string name="dictation_option_max_phrase">Maximum phrase length</string>
     <string name="dictation_option_max_phrase_summary">Speech without a pause is split after this time. Longer phrases make updates slower and need more memory.</string>
     <string name="dictation_option_short_pauses">Look for shorter pauses after</string>
