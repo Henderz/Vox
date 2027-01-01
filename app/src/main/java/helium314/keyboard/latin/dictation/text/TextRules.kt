@@ -11,15 +11,24 @@ internal data class TextRules(
     val removeFillers: Boolean = true,
     val fixCapitals: Boolean = true,
 ) {
-    private val terms = if (useVocabulary) vocabulary.map { it.term } else emptyList()
+    val terms = if (useVocabulary) vocabulary.map { it.term } else emptyList()
 
-    fun apply(heard: String): String {
+    fun apply(heard: String) = finish(prepare(heard))
+
+    /** The rules before the cleanup model, in the same order as in Hex. */
+    fun prepare(heard: String): String {
         var text = heard
+        if (useVocabulary) text = SoundsLike.apply(vocabulary, text)
         if (replaceWords) text = WordReplacements.apply(replacements, text)
         text = VocabularySpelling.apply(terms, text)
         if (spokenFormatting) text = SpokenFormatting.apply(text)
         if (removeFillers) text = RepeatedWords.apply(FillerWords.apply(text))
-        if (fixCapitals) text = EnglishCasing.apply(text, terms)
+        return text
+    }
+
+    /** The rules after the cleanup model. */
+    fun finish(cleaned: String): String {
+        val text = if (fixCapitals) EnglishCasing.apply(cleaned, terms) else cleaned
         // other rules may have changed the case
         return VocabularySpelling.apply(terms, text)
     }

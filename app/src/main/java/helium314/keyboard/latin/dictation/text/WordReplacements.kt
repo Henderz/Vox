@@ -102,16 +102,20 @@ internal object WordReplacements {
 
     /** Writes each entry's output in place of its heard words, whole tokens only, following the original's case
      * unless the output has capitals of its own. */
-    fun apply(entries: List<WordReplacement>, text: String): String {
+    fun apply(entries: List<WordReplacement>, text: String) =
+        replace(entries.filter { it.write.isNotBlank() }.map { it.heard to it.write }, text, ::matchCase)
+
+    /** Replaces the first of each pair with what [write] returns for the second one and the original text. The longest match wins. */
+    fun <T> replace(entries: List<Pair<String, T>>, text: String, write: (T, String) -> String): String {
         if (entries.isEmpty() || text.isEmpty()) return text
-        val table = LinkedHashMap<List<String>, String>()
-        for (entry in entries) {
-            val cleaned = WordsText.line(entry.heard)
+        val table = LinkedHashMap<List<String>, T>()
+        for ((heard, output) in entries) {
+            val cleaned = WordsText.line(heard)
             val trailingDot = cleaned.endsWith('.') && !cleaned.endsWith("..")
             val baseKeys = entryKeys(cleaned)
             val keys = if (trailingDot && baseKeys.isNotEmpty()) baseKeys.dropLast(1) + (baseKeys.last() + ".") else baseKeys
-            if (keys.isEmpty() || keys.size > MAX_WORDS || entry.write.isBlank() || table.containsKey(keys)) continue
-            table[keys] = entry.write
+            if (keys.isEmpty() || keys.size > MAX_WORDS || table.containsKey(keys)) continue
+            table[keys] = output
         }
         if (table.isEmpty()) return text
         val longest = table.keys.maxOf { it.size }
@@ -135,11 +139,13 @@ internal object WordReplacements {
                 val baseKeys = window.map { it.key }
                 val hasDot = end < text.length && text[end] == '.' &&
                     (end + 1 >= text.length || (!text[end + 1].isLetterOrDigit() && text[end + 1] != '.'))
-                val dottedWrite = if (hasDot) table[baseKeys.dropLast(1) + (baseKeys.last() + ".")] else null
-                val write = dottedWrite ?: table[baseKeys] ?: continue
-                if (dottedWrite != null) end++
+                val dottedKeys = baseKeys.dropLast(1) + (baseKeys.last() + ".")
+                val isDotted = hasDot && dottedKeys in table
+                if (!isDotted && baseKeys !in table) continue
+                val output = table.getValue(if (isDotted) dottedKeys else baseKeys)
+                if (isDotted) end++
                 out.append(text, copied, start)
-                out.append(matchCase(write, text.substring(start, end)))
+                out.append(write(output, text.substring(start, end)))
                 copied = end
                 matched = count
                 break

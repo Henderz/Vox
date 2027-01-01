@@ -8,10 +8,12 @@ import helium314.keyboard.latin.dictation.text.splitByPhrases
  * What is displayed is created from the draft, never the other way round. Used on the main thread.
  */
 internal class DictationDraft(
-    /** Improves finished phrases. Neighboring phrases are processed together, so a pause doesn't split a sentence. */
-    private val process: (String) -> String = { it },
+    /** Neighboring phrases are improved together, so a pause doesn't split a sentence. */
+    private val improver: TextImprover,
     private val onChanged: () -> Unit = { },
 ) : PhraseReceiver {
+    constructor(improve: (String) -> String = { it }) : this(TextImprover(improve))
+
     private sealed interface Piece
     private class Phrase(
         val id: Long,
@@ -53,29 +55,36 @@ internal class DictationDraft(
             onChanged()
         }
 
-    // the last results of process, because the draft is displayed a lot more often than it changes
-    private val processed = object : LinkedHashMap<String, String>() {
-        override fun removeEldestEntry(eldest: Map.Entry<String, String>?) = size > 20
-    }
+    private fun List<Phrase>.original() = joinToString(" ") { it.original }
+    private fun improve(phrases: List<Phrase>) = improver.improve(phrases.original())
 
-    private fun improve(phrases: List<Phrase>): String {
-        val original = phrases.joinToString(" ") { it.original }
-        return processed.getOrPut(original) { process(original) }
-    }
+    /** Whether the cleanup model still has to improve what is displayed. */
+    val isImproving get() = !showsOriginal && runs().any { improver.isPending(it.original()) }
 
     /** Whether it makes a difference if [showsOriginal]. */
     val isImproved get() = pieces.any { it is Phrase && it.fixedText != null && !it.edited && it.fixedText != it.original }
-        || runs().any { run -> improve(run) != run.joinToString(" ") { it.original } }
+        || runs().any { run -> improve(run) != run.original() }
 
     private fun isInRun(piece: Piece) = piece is Phrase && !piece.changing && piece.fixedText == null
 
-    /** Phrases that are processed together. */
+    /**
+     * Phrases that are processed together. A new run starts after a sentence when there is enough text, so the last phrase
+     * doesn't change everything before it, and a long draft doesn't need more and more time.
+     */
     private fun runs(): List<List<Phrase>> {
         val runs = mutableListOf<MutableList<Phrase>>()
         var previous: Piece? = null
+        var length = 0
         for (piece in pieces) {
             if (piece is Phrase && isInRun(piece)) {
-                if (previous?.let(::isInRun) == true) runs.last().add(piece) else runs.add(mutableListOf(piece))
+                val isComplete = length > MAX_RUN_LENGTH || length > MIN_RUN_LENGTH && runs.last().last().original.trimEnd().last() in ".?!"
+                if (previous?.let(::isInRun) == true && !isComplete) {
+                    runs.last().add(piece)
+                } else {
+                    runs.add(mutableListOf(piece))
+                    length = 0
+                }
+                length += piece.original.length
             }
             previous = piece
         }
@@ -181,7 +190,7 @@ internal class DictationDraft(
     private fun fixRun(last: Phrase) {
         val run = runs().firstOrNull { it.last() === last } ?: return
         val originals = run.map { it.original }
-        val texts = splitByPhrases(originals, improve(run)) ?: originals.map(process)
+        val texts = splitByPhrases(originals, improve(run)) ?: originals.map(improver::improve)
         run.zip(texts) { phrase, text -> phrase.fixedText = text }
     }
 
@@ -218,7 +227,7 @@ internal class DictationDraft(
 
     /** Moves what is displayed now to a new draft that gets no more phrases. */
     fun takeText(): DictationDraft {
-        val taken = DictationDraft(process)
+        val taken = DictationDraft(improver)
         taken.showsOriginal = showsOriginal
         pieces.forEach { if (it is Phrase && it.changing) lock(it) }
         taken.pieces.addAll(pieces.filter { it !is Gap })
@@ -232,7 +241,13 @@ internal class DictationDraft(
         active = false
         pieces.clear()
         gaps.clear()
-        processed.clear()
+        improver.erase()
         onChanged()
+    }
+
+    companion object {
+        // characters, this is about 100 and 250 words
+        private const val MIN_RUN_LENGTH = 600
+        private const val MAX_RUN_LENGTH = 1500
     }
 }

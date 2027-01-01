@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import androidx.core.content.edit
 import helium314.keyboard.latin.dictation.DictationOption
 import helium314.keyboard.latin.dictation.OPTION_NEVER
 import helium314.keyboard.latin.dictation.text.TextRules
+import helium314.keyboard.latin.dictation.text.VocabularyCsv
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.NextScreenIcon
 import helium314.keyboard.latin.utils.prefs
@@ -50,14 +52,19 @@ import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.SettingsDestination
 import helium314.keyboard.settings.dialogs.ListPickerDialog
 import helium314.keyboard.settings.preferences.PreferenceCategory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.dictation.CleanupModelFile
 import helium314.keyboard.latin.dictation.DictationSettings
 import helium314.keyboard.latin.dictation.DictationShared
 import helium314.keyboard.latin.dictation.DictationStats
 import helium314.keyboard.latin.dictation.ImportResult
+import helium314.keyboard.latin.dictation.ModelImporter
 import helium314.keyboard.latin.dictation.ModelPackage
 import helium314.keyboard.latin.dictation.SpeechModel
 import helium314.keyboard.latin.permissions.PermissionsUtil
@@ -90,6 +97,9 @@ fun VoiceInputScreen(onClickBack: () -> Unit) {
 
                 PreferenceCategory(stringResource(R.string.dictation_category_text))
                 TextRulePreferences()
+
+                PreferenceCategory(stringResource(R.string.dictation_category_cleanup))
+                CleanupPreferences()
 
                 PreferenceCategory(stringResource(R.string.dictation_category_timing))
                 DictationOption.basic.forEach { OptionPreference(it) }
@@ -142,6 +152,7 @@ private fun TextRulePreferences() {
         description = stringResource(R.string.dictation_vocabulary_summary),
         onClick = { SettingsDestination.navigateTo(SettingsDestination.Vocabulary) }
     ) { NextScreenIcon() }
+    VocabularyImportPreference()
     SwitchPreference(stringResource(R.string.dictation_vocabulary_use), key = DictationSettings.PREF_USE_VOCABULARY, default = default.useVocabulary)
     SwitchPreference(stringResource(R.string.dictation_fix_capitals), key = DictationSettings.PREF_FIX_CAPITALS,
         default = default.fixCapitals, description = stringResource(R.string.dictation_fix_capitals_summary))
@@ -166,6 +177,87 @@ private fun TextRulePreferences() {
                 Modifier.padding(top = 8.dp)
             )
     }
+}
+
+/** The cleanup model is optional, dictation works without it. */
+@Composable
+private fun CleanupPreferences() {
+    val ctx = LocalContext.current
+    val store = remember { CleanupModelFile.store(ctx) }
+    val state by CleanupModelFile.importer.state.collectAsState()
+    var changes by remember { mutableIntStateOf(0) }
+    LaunchedEffect(state is ModelImporter.State.Running) { changes++ }
+    val isInstalled = remember(changes) { store.isInstalled }
+
+    if (isInstalled)
+        SwitchPreference(
+            name = stringResource(R.string.dictation_clean_up),
+            description = stringResource(R.string.dictation_clean_up_summary),
+            key = DictationSettings.PREF_CLEAN_UP,
+            default = true,
+        ) { if (!it) DictationShared.unloadModel() }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) CleanupModelFile.import(ctx, uri)
+    }
+    val importState = state
+    if (!isInstalled || importState is ModelImporter.State.Running)
+        Preference(
+            name = stringResource(R.string.dictation_cleanup_import),
+            description = when (importState) {
+                is ModelImporter.State.Running -> stringResource(R.string.dictation_cleanup_importing)
+                is ModelImporter.State.Finished if importState.result != ImportResult.Success -> resultText(ctx, importState.result)
+                else -> stringResource(R.string.dictation_cleanup_import_summary)
+            },
+            onClick = { if (importState is ModelImporter.State.Running) CleanupModelFile.importer.cancel() else picker.launch(arrayOf("*/*")) }
+        )
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    if (isInstalled && importState !is ModelImporter.State.Running)
+        Preference(name = stringResource(R.string.dictation_cleanup_delete), onClick = { confirmDelete = true })
+    if (confirmDelete)
+        ConfirmationDialog(
+            onDismissRequest = { confirmDelete = false },
+            content = { Text(stringResource(R.string.dictation_cleanup_delete_confirm)) },
+            onConfirmed = {
+                DictationShared.unloadModel()
+                store.delete()
+                changes++
+            }
+        )
+}
+
+@Composable
+private fun VocabularyImportPreference() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var result by remember { mutableStateOf<VocabularyCsv.Result?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            // the message could contain something of the file, so the error is not logged
+            result = withContext(Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openInputStream(uri)?.use { VocabularyCsv.import(DictationSettings.vocabulary(ctx), it) } }.getOrNull()
+            }
+            failed = result == null
+            (result as? VocabularyCsv.Result.Merged)?.let { DictationSettings.saveVocabulary(ctx, it.list) }
+        }
+    }
+    val current = result
+    Preference(
+        name = stringResource(R.string.dictation_vocabulary_import),
+        description = when {
+            failed -> stringResource(R.string.dictation_vocabulary_import_error)
+            current is VocabularyCsv.Result.Merged ->
+                stringResource(R.string.dictation_vocabulary_import_done, current.added, current.updated, current.skipped)
+            current is VocabularyCsv.Result.Failed -> stringResource(when (current.problem) {
+                VocabularyCsv.Problem.TOO_LARGE -> R.string.dictation_vocabulary_import_large
+                VocabularyCsv.Problem.NOT_TEXT, VocabularyCsv.Problem.UNCLOSED_QUOTE -> R.string.dictation_vocabulary_import_damaged
+                VocabularyCsv.Problem.EMPTY -> R.string.dictation_vocabulary_import_empty
+            })
+            else -> stringResource(R.string.dictation_vocabulary_import_summary)
+        },
+        onClick = { picker.launch(arrayOf("*/*")) } // file managers don't agree on the type of CSV files
+    )
 }
 
 @Composable
@@ -235,11 +327,11 @@ private fun setupStep(name: String, done: Boolean) =
 private fun SpeechModelPreferences() {
     val ctx = LocalContext.current
     val store = remember { SpeechModel.store(ctx) }
-    val importState by SpeechModel.importState.collectAsState()
+    val importState by SpeechModel.importer.state.collectAsState()
     var changes by remember { mutableIntStateOf(0) }
-    LaunchedEffect(importState is SpeechModel.ImportState.Running) {
+    LaunchedEffect(importState is ModelImporter.State.Running) {
         changes++
-        if (importState is SpeechModel.ImportState.Finished) DictationShared.unloadModel() // there may be a better one now
+        if (importState is ModelImporter.State.Finished) DictationShared.unloadModel() // there may be a better one now
     }
     val installed = remember(changes) { store.installedPackage() }
     val missing = remember(changes) { store.missingFiles(ModelPackage.SPLIT_ENCODER) }
@@ -266,13 +358,13 @@ private fun SpeechModelPreferences() {
     Preference(
         name = stringResource(R.string.voice_input_import),
         description = when (state) {
-            SpeechModel.ImportState.Idle -> stringResource(R.string.voice_input_import_summary)
-            is SpeechModel.ImportState.Running ->
+            ModelImporter.State.Idle -> stringResource(R.string.voice_input_import_summary)
+            is ModelImporter.State.Running ->
                 stringResource(R.string.voice_input_importing, if (state.total > 0) (state.copied * 100 / state.total).toInt() else 0)
-            is SpeechModel.ImportState.Finished -> resultText(ctx, state.result)
+            is ModelImporter.State.Finished -> resultText(ctx, state.result)
         },
         onClick = {
-            if (state is SpeechModel.ImportState.Running) SpeechModel.cancelImport()
+            if (state is ModelImporter.State.Running) SpeechModel.importer.cancel()
             else picker.launch(
                 Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
@@ -283,7 +375,7 @@ private fun SpeechModelPreferences() {
     )
 
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    if (hasFiles && state !is SpeechModel.ImportState.Running)
+    if (hasFiles && state !is ModelImporter.State.Running)
         Preference(name = stringResource(R.string.voice_input_delete), onClick = { confirmDelete = true })
     if (confirmDelete)
         ConfirmationDialog(
@@ -334,6 +426,8 @@ private fun measurements(): String {
             |Update, up to 3 s of speech: ${stats.shortPhrases.text()}
             |Update, 6 s or more: ${stats.longPhrases.text()}
             |Skipped updates: ${stats.skippedUpdates}
+            |Cleanup load time: ${stats.cleanupLoadMs?.let { "$it ms" } ?: "-"}
+            |Cleanup: ${stats.cleanups.text()}, not cleaned ${stats.failedCleanups} times
             |Peak memory: ${stats.peakMemoryMb} MB, not reclaimable: ${stats.peakUnreclaimableMb} MB
         """.trimMargin().trim().let { "\n\n$it" }
     }

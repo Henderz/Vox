@@ -20,6 +20,7 @@ internal object DictationSettings {
     const val PREF_SPOKEN_FORMATTING = "dictation_spoken_formatting"
     const val PREF_REMOVE_FILLERS = "dictation_remove_fillers"
     const val PREF_FIX_CAPITALS = "dictation_fix_capitals"
+    const val PREF_CLEAN_UP = "dictation_clean_up"
     private const val PREF_REPLACEMENTS = "dictation_replacements"
     private const val PREF_VOCABULARY = "dictation_vocabulary"
 
@@ -29,6 +30,10 @@ internal object DictationSettings {
         val prefs = context.prefs()
         return DictationOption.config(prefs).copy(fasterMoreMemory = prefs.getBoolean(PREF_FASTER, false))
     }
+
+    /** Whether to use the cleanup model. It has to be imported first, so it's on by default. */
+    fun cleansUp(context: Context) =
+        context.prefs().getBoolean(PREF_CLEAN_UP, true) && CleanupModelFile.store(context).isInstalled
 
     fun textRules(context: Context): TextRules {
         val prefs = context.prefs()

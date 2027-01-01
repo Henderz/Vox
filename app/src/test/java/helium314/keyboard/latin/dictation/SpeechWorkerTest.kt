@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.latin.dictation
 
+import helium314.keyboard.latin.dictation.cleanup.ProtectedWords
+import helium314.keyboard.latin.dictation.cleanup.TextCleaner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,6 +18,20 @@ class SpeechWorkerTest {
     private var closed = 0
     private val clips = mutableListOf<Int>() // lengths in ms
     private val loadStates = mutableListOf<SpeechWorker.LoadState>()
+
+    private var cleanerLoads = 0
+    private var cleanerClosed = 0
+    private var cleanerWorks = true
+    private val cleaned = mutableListOf<String?>()
+    private val cleaner = object : TextCleaner {
+        override fun clean(text: String, terms: ProtectedWords) = when (text) {
+            "slow" -> null
+            "error" -> throw IllegalStateException()
+            else -> "clean $text"
+        }
+        override fun close() { cleanerClosed++ }
+    }
+    private fun clean(text: String) = queue.add(QueueItem.Clean(text, ProtectedWords()) { cleaned.add(it) })
 
     private val recognizer = FakeRecognizer(
         onClip = { if (transcriptionFails) throw RuntimeException(); clips.add(samplesToMs(it)); now += transcriptionMs },
@@ -38,7 +54,7 @@ class SpeechWorkerTest {
         if (lowMemory) throw ModelLoadException(true)
         if (loadFails-- > 0) throw ModelLoadException(false)
         SpeechTools(recognizer, FakeDetector())
-    }, { now }, { stats }, { loadStates.add(it) })
+    }, { now }, { stats }, { loadStates.add(it) }, loadCleaner = { cleanerLoads++; if (cleanerWorks) cleaner else null })
     private val receiver = Receiver()
 
     private fun work() { while (worker.step(wait = false)) { /* continue */ } }
@@ -339,5 +355,78 @@ class SpeechWorkerTest {
         speak(2, 1000); speak(0, 600)
         assertEquals(2, loads)
         assertEquals("1 | 2", receiver.text)
+    }
+
+    @Test fun cleanupModelIsNeverLoadedWhenOff() {
+        start()
+        speak(1, 1000); speak(0, 600)
+        clean("text")
+        work()
+        assertEquals(listOf<String?>(null), cleaned)
+        assertEquals(0, cleanerLoads)
+    }
+
+    @Test fun cleanupModelIsReadyBeforeTheFirstPhrase() {
+        worker.config = worker.config.copy(cleanUp = true)
+        start()
+        speak(0, 100)
+        assertEquals(1, cleanerLoads)
+        speak(1, 1000); speak(0, 600)
+        clean("text"); clean("slow"); clean("error")
+        speak(2, 1000); speak(0, 600) // an error doesn't stop dictation
+        assertEquals(listOf("clean text", null, null), cleaned)
+        assertEquals("1 | 2", receiver.text)
+        assertEquals(1, cleanerLoads)
+        assertEquals(1, loads)
+        assertEquals(3, stats.cleanups?.count)
+        assertEquals(2, stats.failedCleanups)
+        stop()
+        worker.requestUnload()
+        work()
+        assertEquals(1, cleanerClosed)
+    }
+
+    @Test fun turningCleanupOffFreesItsMemory() {
+        worker.config = worker.config.copy(cleanUp = true)
+        start()
+        speak(1, 1000)
+        worker.config = worker.config.copy(cleanUp = false)
+        speak(1, 100)
+        assertEquals(1, cleanerClosed)
+        assertEquals(1, loads) // the speech model stays
+        assertEquals(SpeechWorker.LoadState.LOADED, worker.loadState)
+    }
+
+    @Test fun lowMemoryFreesTheCleanupModelFirst() {
+        worker.config = worker.config.copy(cleanUp = true)
+        start()
+        speak(1, 1000)
+        worker.cleanupPaused = true
+        speak(1, 500); speak(0, 600)
+        clean("text")
+        work()
+        assertEquals(1, cleanerClosed)
+        assertEquals(listOf<String?>(null), cleaned)
+        assertEquals("1", receiver.text)
+    }
+
+    @Test fun textCanBeCleanedAfterUnloading() {
+        worker.config = worker.config.copy(cleanUp = true)
+        clean("text")
+        work()
+        assertEquals(listOf<String?>("clean text"), cleaned)
+        assertEquals(1, cleanerClosed)
+        assertEquals(0, loads)
+    }
+
+    @Test fun brokenCleanupModelIsOnlyTriedOnce() {
+        cleanerWorks = false
+        worker.config = worker.config.copy(cleanUp = true)
+        start()
+        speak(1, 1000); speak(0, 600)
+        clean("text"); clean("text")
+        work()
+        assertEquals(listOf<String?>(null, null), cleaned)
+        assertEquals(1, cleanerLoads)
     }
 }

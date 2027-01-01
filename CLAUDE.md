@@ -62,10 +62,16 @@ one for everything that uses the model. The pad lies over the keyboard, which st
 Dictated text only goes into the app when the user taps Insert. `SessionGuard` erases everything when the phone is locked, and
 anything else that holds private text must register there too.
 
-The speech model is never committed or bundled. Users import it in Settings → Voice input.
+The speech and cleanup models are never committed or bundled. Users import them in Settings → Voice input.
 The supported files with size and SHA-256 are in `SpeechModelStore.kt`. The small Silero VAD model is in the assets.
 
 Text rules for finished phrases are in the `text` package, one file for each, and `TextRules` applies them in order.
+
+The optional cleanup model (Hex's "Clean up what I say") is in the `cleanup` package. It runs on the speech thread between the
+text rules, and if it fails or is slow the text stays as it is. If it's turned off it must never be loaded.
+It's a port of Hex's Rust code in `src/dictation/cleanup/v2`, not of the older iOS port. When changing it, compare the results with Hex.
+It uses the ONNX Runtime of sherpa-onnx through `dictation_cleanup.cpp`, so there must be no second copy of that library.
+`ModelConverter` changes the model when importing it: less rounding, and weights that Android can remove from memory.
 
 Timings and limits are in `DictationConfig` (recommended values) and `DictationOption` (what can be chosen in the settings).
 Don't change a recommended value without asking the owner.

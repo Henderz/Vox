@@ -28,6 +28,8 @@ data class DictationConfig(
     val threads: Int = 2,
     /** Don't use the ort.config of the split model: faster, but Android can't reclaim the memory of the weights. */
     val fasterMoreMemory: Boolean = false,
+    /** Use the cleanup model. It's never loaded if this is off. */
+    val cleanUp: Boolean = false,
 )
 
 internal const val SAMPLE_RATE = 16_000

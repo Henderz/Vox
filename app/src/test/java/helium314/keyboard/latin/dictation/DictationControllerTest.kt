@@ -16,6 +16,8 @@ import helium314.keyboard.ShadowLocaleManagerCompat
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.dictation.cleanup.ProtectedWords
+import helium314.keyboard.latin.dictation.cleanup.TextCleaner
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -46,6 +48,8 @@ class DictationControllerTest {
     @Volatile private var loadFails = false
     @Volatile private var loadAllowed = true
     @Volatile private var transcriptionAllowed = true
+    private var cleansUp = false
+    @Volatile private var cleanupAllowed = true
 
     @BeforeTest fun setUp() {
         ShadowInputMethodService.reset()
@@ -61,11 +65,19 @@ class DictationControllerTest {
         })
         ime = Robolectric.setupService(LatinIME::class.java)
         inputView = KeyboardSwitcher.getInstance().onCreateInputView(ime, true)
-        controller = DictationController(ime, { modelInstalled }) {
+        controller = DictationController(ime, { modelInstalled }, {
             while (!loadAllowed) Thread.sleep(5)
             if (loadFails) throw ModelLoadException(false)
             SpeechTools(FakeRecognizer({ while (!transcriptionAllowed) Thread.sleep(2) }), FakeDetector())
-        }
+        }, { cleansUp }, {
+            object : TextCleaner {
+                override fun clean(text: String, terms: ProtectedWords): String {
+                    while (!cleanupAllowed) Thread.sleep(2)
+                    return text.replace("13", "").trim()
+                }
+                override fun close() { }
+            }
+        })
         // the keyboard has none, because the test device is not supported
         LatinIME::class.java.getDeclaredField("mDictation").apply { isAccessible = true }.set(ime, controller)
         controller.onStartInput(editorInfo(), false)
@@ -74,6 +86,7 @@ class DictationControllerTest {
     @AfterTest fun tearDown() {
         loadAllowed = true
         transcriptionAllowed = true
+        cleanupAllowed = true
         controller.onDestroy()
     }
 
@@ -342,6 +355,63 @@ class DictationControllerTest {
         idle()
         assertFalse(isPadVisible)
         assertEquals("voice_input", shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity.getStringExtra("screen"))
+    }
+
+    @Test fun finishedPhrasesAreCleanedUp() {
+        cleansUp = true
+        open()
+        speak(13, 800); speak(1, 600); speak(0, 600)
+        waitFor("cleaned") { padText == "1" }
+        click(R.id.dictation_as_heard)
+        assertEquals("13 1", padText)
+        click(R.id.dictation_as_heard)
+        assertEquals("1", padText)
+        insert()
+        waitFor("inserted") { fieldText == "1" }
+    }
+
+    @Test fun insertWaitsForTheCleanup() {
+        cleansUp = true
+        open()
+        speak(1, 600); speak(13, 600)
+        waitFor("live text") { padText == "1 13" }
+        cleanupAllowed = false
+        insert()
+        idle(500)
+        assertEquals("", fieldText)
+        assertEquals(string(R.string.dictation_inserting), state)
+        cleanupAllowed = true
+        waitFor("inserted") { fieldText == "1" }
+    }
+
+    @Test fun insertDoesNotWaitForASlowCleanup() {
+        cleansUp = true
+        open()
+        speak(1, 600); speak(13, 600)
+        waitFor("live text") { padText == "1 13" }
+        cleanupAllowed = false
+        insert()
+        waitFor("inserted") { fieldText == "1 13" } // waitFor moves the clock too
+        cleanupAllowed = true
+        speak(2, 600); speak(0, 600)
+        waitFor("next") { padText == "2" }
+        assertEquals("1 13", fieldText)
+    }
+
+    @Test fun leavingWhileCleaningKeepsTheText() {
+        cleansUp = true
+        open()
+        speak(1, 600); speak(13, 600)
+        waitFor("live text") { padText == "1 13" }
+        cleanupAllowed = false
+        insert()
+        idle(200)
+        controller.onStartInput(editorInfo("other"), false)
+        cleanupAllowed = true
+        idle(2000)
+        assertEquals("", fieldText)
+        open()
+        waitFor("draft is kept") { padText == "1" }
     }
 
     @Test fun dictatedTextIsNeverLogged() {

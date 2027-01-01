@@ -48,6 +48,9 @@ internal class PhraseProcessor(
     /** True if no audio was heard since the last [reset]. */
     val isEmpty get() = end == 0L
 
+    /** True while something is being said. */
+    val isInPhrase get() = phraseStart != NONE
+
     /** When speech was heard last, in the time of [clock]. */
     @Volatile var lastSpeechAt = 0L
         private set

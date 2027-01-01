@@ -15,3 +15,6 @@
 
 # the native code of sherpa-onnx finds classes, fields and methods by name, and the library comes without rules
 -keep class com.k2fsa.sherpa.onnx.** { *; }
+
+# the native code finds its methods by the class name
+-keep class helium314.keyboard.latin.dictation.cleanup.OnnxTagger { *; }

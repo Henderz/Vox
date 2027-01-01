@@ -77,4 +77,14 @@ class DictationSettingsTest {
         context.protectedPrefs().edit { putString("dictation_vocabulary", "damaged") }
         assertEquals(emptyList(), DictationSettings.vocabulary(context))
     }
+
+    @Test fun cleanupNeedsItsModelAndCanBeTurnedOff() {
+        assertFalse(DictationSettings.cleansUp(context))
+        val dir = java.io.File(context.noBackupFilesDir, "cleanup_model")
+        dir.mkdirs()
+        assertTrue(DictationSettings.cleansUp(context))
+        context.prefs().edit { putBoolean(DictationSettings.PREF_CLEAN_UP, false) }
+        assertFalse(DictationSettings.cleansUp(context))
+        dir.delete()
+    }
 }

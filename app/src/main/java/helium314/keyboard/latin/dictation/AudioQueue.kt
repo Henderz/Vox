@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.latin.dictation
 
+import helium314.keyboard.latin.dictation.cleanup.ProtectedWords
+
 /** Gets the phrases of a recording. The draft of the pad is one, others may follow (e.g. a spoken instruction). */
 interface PhraseReceiver {
     /** If false, audio for this receiver is skipped. Read on the speech thread. */
@@ -17,6 +19,8 @@ internal sealed interface QueueItem {
     class Switch(val receiver: PhraseReceiver, val done: () -> Unit = { }) : QueueItem
     /** Forget the audio of the phrase, but only if [phraseId] is still being spoken. */
     class Discard(val phraseId: Long) : QueueItem
+    /** Improve [text], which never contains what is spoken now. [done] gets null if it did not work. */
+    class Clean(val text: String, val terms: ProtectedWords, val done: (String?) -> Unit) : QueueItem
     /** The microphone stopped: finish the current phrase. */
     data object Flush : QueueItem
     /** Forget everything. */

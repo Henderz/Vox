@@ -96,6 +96,24 @@ LOCAL_LDFLAGS += -ldl
 LOCAL_LDFLAGS += -Wl,--build-id=none
 
 include $(BUILD_SHARED_LIBRARY)
+######################################
+# The cleanup model for dictation uses ONNX Runtime, which is only included for arm64.
+ifeq ($(TARGET_ARCH_ABI), arm64-v8a)
+include $(CLEAR_VARS)
+
+LOCAL_SRC_FILES := dictation_cleanup.cpp
+LOCAL_C_INCLUDES += $(LOCAL_PATH)
+LOCAL_CFLAGS += -Wall -Wextra -fvisibility=hidden
+
+LOCAL_MODULE := libvox_cleanup
+LOCAL_MODULE_TAGS := optional
+
+LOCAL_CLANG := true
+LOCAL_LDFLAGS += -ldl -Wl,--build-id=none
+
+include $(BUILD_SHARED_LIBRARY)
+endif # arm64-v8a
+
 #################### Clean up the tmp vars
 include $(LOCAL_PATH)/CleanupNativeFileList.mk
 
