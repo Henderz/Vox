@@ -1137,6 +1137,7 @@ public class LatinIME extends InputMethodService implements
             // If there is a hardware keyboard or we're floating, disable full screen mode.
             return false;
         }
+        if (mDictation != null && mDictation.isAiModeOpen()) return false; // needs the whole screen
         // Reread resource value here, because this method is called by the framework as needed.
         final boolean isFullscreenModeAllowed = Settings.readFullscreenModeAllowed(getResources());
         if (super.onEvaluateFullscreenMode() && isFullscreenModeAllowed) {

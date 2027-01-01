@@ -73,6 +73,11 @@ It's a port of Hex's Rust code in `src/dictation/cleanup/v2`, not of the older i
 It uses the ONNX Runtime of sherpa-onnx through `dictation_cleanup.cpp`, so there must be no second copy of that library.
 `ModelConverter` changes the model when importing it: less rounding, and weights that Android can remove from memory.
 
+AI mode is in the `ai` package. It rewrites the draft with a language model on the user's own computer. It fills the keyboard's own
+window, so the app's text field stays connected. Vox itself never connects to anything: `LlmService` is the interface to the
+separate app Via Link (`com.via.link`, other repository), which is not connected yet. Debug builds use `FakeLlm`, in release builds
+the Enhance button is hidden. Before sending anything, the real one must check that Via Link is signed with the same key.
+
 Timings and limits are in `DictationConfig` (recommended values) and `DictationOption` (what can be chosen in the settings).
 Don't change a recommended value without asking the owner.
 

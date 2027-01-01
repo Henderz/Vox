@@ -5,10 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
@@ -17,8 +14,6 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
-import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -27,11 +22,9 @@ import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
 import kotlin.math.log10
 
@@ -45,7 +38,11 @@ internal class PadContent(
     @StringRes val clearAction: Int, // clear, undo or put back
     val canInsert: Boolean,
     val asHeard: Boolean?, // null if there is no difference
+    val enhance: EnhanceButton? = null, // null if it's not available
 )
+
+/** [problem] is why it can't be used now. */
+internal class EnhanceButton(@StringRes val label: Int, @StringRes val problem: Int?, val isCrossedOut: Boolean)
 
 internal interface PadListener {
     fun onPauseOrResume()
@@ -53,6 +50,7 @@ internal interface PadListener {
     fun onClearOrUndo()
     fun onDeleteWord()
     fun onAsHeard()
+    fun onEnhance()
     fun onInsert(close: Boolean)
     fun onClose()
     fun onButtonTouched(view: View)
@@ -72,12 +70,10 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
     private val insert by lazy { findViewById<TextView>(R.id.dictation_insert) }
     private val insertClose by lazy { findViewById<TextView>(R.id.dictation_insert_close) }
     private val asHeard by lazy { findViewById<TextView>(R.id.dictation_as_heard) }
+    private val enhance by lazy { findViewById<TextView>(R.id.dictation_enhance) }
     private val close by lazy { findViewById<ImageButton>(R.id.dictation_close) }
 
-    private var textColor = 0
-    private var changingTextColor = 0
-    private var activeBackground = 0
-    private var activeTextColor = 0
+    private var style: PadStyle? = null
     private var content: PadContent? = null
     private var displayedText = ""
     private var showLabels = true
@@ -92,10 +88,10 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
         }
     }
 
-    // The parent is as high as its highest child, which has to be the keyboard. Then it measures again with this height.
+    // The parent is as high as the whole screen, so the app is still visible only if this is as high as the keyboard.
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        else setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), 0)
+        val keyboardHeight = (parent as? View)?.findViewById<View>(R.id.main_keyboard_frame)?.measuredHeight ?: 0
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(keyboardHeight, MeasureSpec.EXACTLY))
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -109,33 +105,20 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
     @SuppressLint("ClickableViewAccessibility") // the delete button also handles normal clicks
     internal fun init(listener: PadListener) {
         this.listener = listener
-        val colors = Settings.getValues().mColors
-        textColor = ColorUtils.setAlphaComponent(colors.get(ColorType.KEY_TEXT), 255)
-        // opaque, because the keyboard is still there
-        val background = ColorUtils.setAlphaComponent(colors.get(ColorType.MAIN_BACKGROUND), 255)
-        setBackgroundColor(background)
-        changingTextColor = ColorUtils.blendARGB(textColor, background, 0.35f)
-        text.setTextColor(textColor)
-        text.setHintTextColor(changingTextColor)
-        state.setTextColor(textColor)
-        stateIcon.imageTintList = ColorStateList.valueOf(textColor)
-        close.imageTintList = ColorStateList.valueOf(textColor)
-        level.setColor(textColor)
-        for (button in listOf(pause, newLine, clear, delete))
-            styleButton(button, colors.get(ColorType.FUNCTIONAL_KEY_BACKGROUND), textColor)
-        val insertBackground = ColorUtils.setAlphaComponent(colors.get(ColorType.ACTION_KEY_BACKGROUND), 255)
-        // the icon color of some themes is hard to read for text
-        val insertTextColor = listOf(colors.get(ColorType.ACTION_KEY_ICON), textColor, Color.BLACK, Color.WHITE)
-            .map { ColorUtils.setAlphaComponent(it, 255) }
-            .let { all -> all.firstOrNull { ColorUtils.calculateContrast(it, insertBackground) >= 4.5 } ?: all.first() }
-        for (button in listOf(insert, insertClose))
-            styleButton(button, insertBackground, insertTextColor)
-
-        styleButton(asHeard, colors.get(ColorType.FUNCTIONAL_KEY_BACKGROUND), textColor)
-        activeBackground = insertBackground
-        activeTextColor = insertTextColor
+        val style = PadStyle()
+        this.style = style
+        setBackgroundColor(style.background)
+        text.setTextColor(style.text)
+        text.setHintTextColor(style.changingText)
+        state.setTextColor(style.text)
+        stateIcon.imageTintList = ColorStateList.valueOf(style.text)
+        close.imageTintList = ColorStateList.valueOf(style.text)
+        level.setColor(style.text)
+        for (button in listOf(pause, newLine, clear, delete, asHeard, enhance)) style.button(button)
+        for (button in listOf(insert, insertClose)) style.mainButton(button)
 
         asHeard.setOnClickListener { listener.onAsHeard() }
+        enhance.setOnClickListener { listener.onEnhance() }
         pause.setOnClickListener { listener.onPauseOrResume() }
         newLine.setOnClickListener { listener.onNewLine() }
         clear.setOnClickListener { listener.onClearOrUndo() }
@@ -158,7 +141,7 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
             }
             true
         }
-        for (button in listOf(pause, newLine, clear, insert, insertClose, asHeard, close)) button.setOnTouchListener { view, event ->
+        for (button in listOf(pause, newLine, clear, insert, insertClose, asHeard, enhance, close)) button.setOnTouchListener { view, event ->
             if (event.actionMasked == MotionEvent.ACTION_DOWN) listener.onButtonTouched(view)
             false
         }
@@ -168,38 +151,7 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
         insertClose.setText(R.string.dictation_insert_close)
     }
 
-    private fun styleButton(button: TextView, background: Int, foreground: Int) {
-        val shape = GradientDrawable().apply {
-            setColor(background)
-            cornerRadius = resources.displayMetrics.density * 8
-        }
-        button.background = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(foreground, 60)), shape, null)
-        button.setTextColor(foreground)
-        button.accessibilityDelegate = object : AccessibilityDelegate() {
-            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
-                super.onInitializeAccessibilityNodeInfo(host, info)
-                info.className = Button::class.java.name
-            }
-        }
-    }
-
-    private fun setLabel(button: TextView, @StringRes label: Int, @DrawableRes icon: Int) {
-        val name = context.getString(label)
-        button.contentDescription = name
-        button.text = if (showLabels) name else ""
-        val drawable = ContextCompat.getDrawable(context, icon)?.mutate() ?: return
-        val size = (resources.displayMetrics.density * 20).toInt()
-        drawable.setTint(button.currentTextColor)
-        drawable.setBounds(0, 0, size, size)
-        if (showLabels) {
-            button.setCompoundDrawables(null, drawable, null, null)
-            button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f) // little space, the description is for larger fonts
-            button.setPadding(0, size / 10, 0, 0)
-        } else {
-            button.setCompoundDrawables(null, drawable, null, null)
-            button.setPadding(0, size / 2, 0, 0)
-        }
-    }
+    private fun setLabel(button: TextView, @StringRes label: Int, @DrawableRes icon: Int) = setLabel(button, label, icon, showLabels)
 
     internal fun display(new: PadContent) {
         content = new
@@ -214,30 +166,32 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
             else R.drawable.ic_undo_rounded)
         setLabel(newLine, R.string.dictation_new_line, R.drawable.ic_dictation_new_line)
         setLabel(delete, R.string.dictation_delete_word, R.drawable.ic_dictation_delete)
-        for (button in listOf(insert, insertClose)) {
-            button.isEnabled = new.canInsert
-            button.alpha = if (new.canInsert) 1f else 0.5f
-        }
+        for (button in listOf(insert, insertClose)) button.setUsable(new.canInsert)
+        enhance.isVisible = new.enhance != null
+        new.enhance?.let { displayEnhance(it, new.canInsert) }
         asHeard.isVisible = new.asHeard != null
         if (new.asHeard != null && asHeard.isSelected != new.asHeard) {
             asHeard.isSelected = new.asHeard // also announced by accessibility services
-            if (new.asHeard) styleButton(asHeard, activeBackground, activeTextColor)
-            else styleButton(asHeard, Settings.getValues().mColors.get(ColorType.FUNCTIONAL_KEY_BACKGROUND), textColor)
+            if (new.asHeard) style?.mainButton(asHeard) else style?.button(asHeard)
             // not only the color shows that it's active
             asHeard.setText(if (new.asHeard) R.string.dictation_as_heard_on else R.string.dictation_as_heard)
         }
         displayText(new.parts)
     }
 
+    private fun displayEnhance(button: EnhanceButton, isUsable: Boolean) {
+        val name = context.getString(button.label)
+        enhance.text = name
+        // it still reacts if there is a problem, to tell what it is
+        enhance.paintFlags = if (!button.isCrossedOut) enhance.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+            else enhance.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+        enhance.contentDescription = if (button.problem == null) name else name + ". " + context.getString(button.problem)
+        enhance.isEnabled = isUsable
+        enhance.alpha = if (isUsable && button.problem == null) 1f else 0.6f
+    }
+
     private fun displayText(parts: List<DictationDraft.Part>) {
-        val builder = SpannableStringBuilder()
-        for (part in parts) {
-            val start = builder.length
-            builder.append(part.text)
-            if (!part.changing) continue
-            builder.setSpan(ForegroundColorSpan(changingTextColor), start, builder.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            builder.setSpan(UnderlineSpan(), start, builder.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
+        val builder = styledText(parts, style?.changingText ?: 0)
         val changed = builder.toString() != displayedText
         displayedText = builder.toString()
         text.text = builder
@@ -274,6 +228,32 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
         private const val WORD_REPEAT_MS = 150L // slower than for letters
         private const val MIN_LABEL_WIDTH_DP = 64
     }
+}
+
+internal fun setLabel(button: TextView, @StringRes label: Int, @DrawableRes icon: Int, showLabel: Boolean) {
+    val name = button.context.getString(label)
+    button.contentDescription = name
+    button.text = if (showLabel) name else ""
+    val drawable = ContextCompat.getDrawable(button.context, icon)?.mutate() ?: return
+    val size = (button.resources.displayMetrics.density * 20).toInt()
+    drawable.setTint(button.currentTextColor)
+    drawable.setBounds(0, 0, size, size)
+    button.setCompoundDrawables(null, drawable, null, null)
+    if (showLabel) button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f) // little space, the description is for larger fonts
+    button.setPadding(0, if (showLabel) size / 10 else size / 2, 0, 0)
+}
+
+/** Text that may still change looks different. */
+internal fun styledText(parts: List<DictationDraft.Part>, changingColor: Int): Spannable {
+    val builder = SpannableStringBuilder()
+    for (part in parts) {
+        val start = builder.length
+        builder.append(part.text)
+        if (!part.changing) continue
+        builder.setSpan(ForegroundColorSpan(changingColor), start, builder.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        builder.setSpan(UnderlineSpan(), start, builder.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    return builder
 }
 
 /** A few bars that show how loud it is. */

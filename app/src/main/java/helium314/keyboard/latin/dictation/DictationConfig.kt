@@ -11,6 +11,8 @@ data class DictationConfig(
     /** The model is unloaded after this time without use, null for only when Android needs the memory. */
     val keepModelMs: Long? = 180_000,
     val keepDraftMs: Long = 120_000,
+    /** The versions of AI mode. */
+    val keepAiSessionMs: Long = 900_000,
     val undoMs: Long = 5_000,
     /** A pause this long ends a phrase. */
     val phrasePauseMs: Int = 250,
