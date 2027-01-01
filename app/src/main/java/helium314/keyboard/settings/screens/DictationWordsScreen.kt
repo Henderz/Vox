@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.dictation.DictationSettings
+import helium314.keyboard.latin.dictation.text.SoundsLike
 import helium314.keyboard.latin.dictation.text.VocabularySpelling
 import helium314.keyboard.latin.dictation.text.VocabularyTerm
 import helium314.keyboard.latin.dictation.text.WordReplacement
@@ -82,23 +83,26 @@ fun VocabularyScreen(onClickBack: () -> Unit) {
     WordsScreen(
         onClickBack = onClickBack,
         title = R.string.dictation_vocabulary,
-        words = list.map { it.term to "" },
+        words = list.map { it.term to it.soundsLike.joinToString(", ") },
         firstField = R.string.dictation_vocabulary_term,
-        secondField = null,
-        problem = { term, _, index ->
+        secondField = R.string.dictation_vocabulary_sounds_like,
+        problem = { term, soundsLike, index ->
             when (VocabularySpelling.problem(WordsText.line(term), list.map { it.term }, index)) {
                 VocabularySpelling.Problem.HIDDEN_CHARACTERS -> R.string.dictation_word_hidden
                 VocabularySpelling.Problem.TOO_SHORT -> R.string.dictation_word_short
                 VocabularySpelling.Problem.TOO_LONG -> R.string.dictation_word_long
                 VocabularySpelling.Problem.DUPLICATE -> R.string.dictation_word_duplicate
                 VocabularySpelling.Problem.FULL -> R.string.dictation_word_full
-                null -> null
+                null -> when (SoundsLike.problem(SoundsLike.parse(soundsLike))) {
+                    SoundsLike.Problem.HIDDEN_CHARACTERS -> R.string.dictation_word_hidden
+                    SoundsLike.Problem.TOO_SHORT -> R.string.dictation_sounds_like_short
+                    SoundsLike.Problem.TOO_LONG -> R.string.dictation_sounds_like_long
+                    SoundsLike.Problem.FULL -> R.string.dictation_sounds_like_many
+                    null -> null
+                }
             }
         },
-        onSave = { term, _, index ->
-            val old = list.getOrNull(index) ?: VocabularyTerm("")
-            save(list.with(index, old.copy(term = WordsText.line(term))))
-        },
+        onSave = { term, soundsLike, index -> save(list.with(index, VocabularyTerm(WordsText.line(term), SoundsLike.parse(soundsLike)))) },
         onDelete = { save(list.filterIndexed { i, _ -> i != it }) }
     )
 }
@@ -115,7 +119,7 @@ private fun WordsScreen(
     @StringRes title: Int,
     words: List<Pair<String, String>>,
     @StringRes firstField: Int,
-    @StringRes secondField: Int?,
+    @StringRes secondField: Int,
     problem: (String, String, Int) -> Int?,
     onSave: (String, String, Int) -> Unit,
     onDelete: (Int) -> Unit,
@@ -189,14 +193,13 @@ private fun WordsScreen(
                     singleLine = true,
                     label = { Text(stringResource(firstField)) },
                 )
-                if (secondField != null)
-                    TextField(
-                        value = second,
-                        onValueChange = { second = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        maxLines = 5,
-                        label = { Text(stringResource(secondField)) },
-                    )
+                TextField(
+                    value = second,
+                    onValueChange = { second = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 5,
+                    label = { Text(stringResource(secondField)) },
+                )
                 // an empty new entry needs no error
                 if (error != null && first.isNotEmpty())
                     Text(stringResource(error), color = MaterialTheme.colorScheme.error)

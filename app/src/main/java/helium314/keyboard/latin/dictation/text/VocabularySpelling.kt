@@ -8,7 +8,7 @@ import java.text.BreakIterator
 import java.text.Normalizer
 import java.util.Locale
 
-/** A word of the custom vocabulary. [soundsLike] is not used yet. */
+/** A word of the custom vocabulary. [soundsLike] are spellings the speech model uses for it, see [SoundsLike]. */
 @Serializable
 internal data class VocabularyTerm(val term: String, val soundsLike: List<String> = emptyList())
 
@@ -43,6 +43,9 @@ internal object VocabularySpelling {
             else -> null
         }
     }
+
+    /** Whether both are the same word for [apply]. */
+    fun isSame(a: String, b: String) = normalize(a) == normalize(b)
 
     fun apply(terms: List<String>, text: String): String {
         val glued = HashMap<String, Spelling>()
