@@ -25,7 +25,10 @@ internal object DictationSettings {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun config(context: Context) = DictationConfig(fasterMoreMemory = context.prefs().getBoolean(PREF_FASTER, false))
+    fun config(context: Context): DictationConfig {
+        val prefs = context.prefs()
+        return DictationOption.config(prefs).copy(fasterMoreMemory = prefs.getBoolean(PREF_FASTER, false))
+    }
 
     fun textRules(context: Context): TextRules {
         val prefs = context.prefs()

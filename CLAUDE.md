@@ -67,6 +67,9 @@ The supported files with size and SHA-256 are in `SpeechModelStore.kt`. The smal
 
 Text rules for finished phrases are in the `text` package, one file for each, and `TextRules` applies them in order.
 
+Timings and limits are in `DictationConfig` (recommended values) and `DictationOption` (what can be chosen in the settings).
+Don't change a recommended value without asking the owner.
+
 Code ported from [Hex](https://github.com/anomalyco/hex) (MIT) needs a note with the original file, and its license stays in `assets/licenses`.
 
 ## Naming

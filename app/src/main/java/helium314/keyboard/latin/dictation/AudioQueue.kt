@@ -27,7 +27,7 @@ internal sealed interface QueueItem {
  * Audio waiting to be transcribed, only in memory, together with commands at their position in the audio.
  * Written by the main and recording threads, read by the speech thread.
  */
-internal class AudioQueue(private val maxSamples: Int) {
+internal class AudioQueue(@Volatile var maxSamples: Int) {
     private class Pending(val position: Long, val item: QueueItem)
 
     private val lock = Object()

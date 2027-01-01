@@ -88,6 +88,7 @@ internal class DictationEngine(
     fun start(receiver: PhraseReceiver, config: DictationConfig, muteMs: Int) {
         if (isRecording) return
         worker.config = config
+        queue.maxSamples = msToSamples(config.maxWaitingAudioMs)
         worker.livePaused = false
         switchTo(receiver)
         heardAt = SystemClock.elapsedRealtime()
@@ -113,6 +114,11 @@ internal class DictationEngine(
 
     /** Forgets the phrase if it's still being spoken. What is said from now on is a new phrase. */
     fun discard(phraseId: Long) = queue.add(QueueItem.Discard(phraseId), recorder.positionNow)
+
+    /** Does nothing while the model is used. */
+    fun unload() {
+        if (!isRecording) worker.requestUnload()
+    }
 
     fun retryLoad() = worker.requestLoad()
 
@@ -168,6 +174,11 @@ internal class DictationEngine(
 object DictationShared {
     private val normalStats = DictationStats()
     private val fasterStats = DictationStats()
+
+    /** Set while the keyboard is running. */
+    internal var unloadModel: (() -> Unit)? = null
+    fun unloadModel() = unloadModel?.invoke()
+
     fun stats(config: DictationConfig) = stats(config.fasterMoreMemory)
     fun stats(fasterMoreMemory: Boolean) = if (fasterMoreMemory) fasterStats else normalStats
 }

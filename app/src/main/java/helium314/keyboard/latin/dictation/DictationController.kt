@@ -172,6 +172,7 @@ class DictationController internal constructor(
     }
 
     init {
+        DictationShared.unloadModel = engine::unload
         val filter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
@@ -359,6 +360,7 @@ class DictationController internal constructor(
 
     fun onDestroy() {
         ime.unregisterReceiver(screenReceiver)
+        DictationShared.unloadModel = null
         eraseEverything()
         engine.close()
         main.removeCallbacksAndMessages(null)
