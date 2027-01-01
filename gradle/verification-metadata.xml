@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- only used to pin sherpa-onnx, which is a file from a GitHub release. The checksum is from the checksum.txt of that release -->
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.3.xsd">
+   <configuration>
+      <verify-metadata>false</verify-metadata>
+      <verify-signatures>false</verify-signatures>
+      <trusted-artifacts>
+         <trust group="^(?!com[.]k2fsa[.]).*$" regex="true"/>
+      </trusted-artifacts>
+   </configuration>
+   <components>
+      <component group="com.k2fsa.sherpa.onnx" name="sherpa-onnx" version="2.0.4">
+         <artifact name="sherpa-onnx-2.0.4.aar">
+            <sha256 value="1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc" origin="checksum.txt of release v2.0.4"/>
+         </artifact>
+      </component>
+   </components>
+</verification-metadata>

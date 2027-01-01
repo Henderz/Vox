@@ -104,6 +104,11 @@ android {
         jniLibs {
             // shrinks APK by 3 MB, zipped size unchanged
             useLegacyPackaging = true
+            // dictation only needs the JNI library and ONNX Runtime of sherpa-onnx, and only supports arm64
+            excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so")
+            excludes += listOf("armeabi-v7a", "x86", "x86_64").flatMap {
+                listOf("lib/$it/libsherpa-onnx-jni.so", "lib/$it/libonnxruntime.so")
+            }
         }
     }
 
@@ -147,12 +152,50 @@ abstract class CheckNoInternetPermission : DefaultTask() {
     }
 }
 
+// Privacy rule: every permission in the merged manifest must be listed and explained here, see CLAUDE.md
+val allowedPermissions = setOf(
+    "android.permission.READ_USER_DICTIONARY", // suggest words from Android's personal dictionary
+    "android.permission.WRITE_USER_DICTIONARY", // add words to it
+    "android.permission.READ_CONTACTS", // suggest contact names, off by default
+    "android.permission.VIBRATE", // key and dictation vibrations
+    "android.permission.RECEIVE_BOOT_COMPLETED", // restore the launcher icon choice, only has an effect before Android 10
+    "android.permission.RECORD_AUDIO", // offline dictation
+    // added by androidx.core under our own name: protects internal broadcasts from other apps, gives no access to anything
+    "com.vox.keyboard.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+)
+
+abstract class CheckPermissionAllowlist : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:Input
+    abstract val allowed: SetProperty<String>
+
+    @TaskAction
+    fun check() {
+        val document = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(mergedManifest.get().asFile)
+        val requested = listOf("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m").flatMap { tag ->
+            val nodes = document.getElementsByTagName(tag)
+            (0 until nodes.length).map { nodes.item(it).attributes.getNamedItem("android:name").nodeValue }
+        }
+        val unexpected = requested.toSet() - allowed.get()
+        if (unexpected.isNotEmpty())
+            throw GradleException("The merged manifest requests permissions that are not in allowedPermissions: $unexpected. "
+                + "If a dependency adds them, app/build/outputs/logs/manifest-merger-*-report.txt shows which one.")
+    }
+}
+
 androidComponents.onVariants { variant ->
     val variantName = variant.name.replaceFirstChar { it.uppercase() }
     val checkTask = tasks.register<CheckNoInternetPermission>("check${variantName}NoInternetPermission") {
         mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
     }
-    tasks.matching { it.name == "assemble$variantName" }.configureEach { dependsOn(checkTask) }
+    val allowlistTask = tasks.register<CheckPermissionAllowlist>("check${variantName}PermissionAllowlist") {
+        mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+        allowed.set(allowedPermissions)
+    }
+    tasks.matching { it.name == "assemble$variantName" }.configureEach { dependsOn(checkTask, allowlistTask) }
 }
 
 dependencies {
@@ -175,6 +218,9 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.8")
     implementation("sh.calvin.reorderable:reorderable:3.1.0") // for easier re-ordering
     implementation("com.github.skydoves:colorpicker-compose:1.1.3") // for user-defined colors, newer requires minSdk 23
+
+    // offline speech recognition, downloaded from the GitHub release and pinned by checksum, see build.gradle.kts of the root project
+    implementation("com.k2fsa.sherpa.onnx:sherpa-onnx:2.0.4@aar")
 
     // test
     testImplementation(kotlin("test"))

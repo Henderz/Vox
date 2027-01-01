@@ -12,3 +12,6 @@
 # after upgrading to gradle 8, stack traces contain "unknown source"
 -keepattributes SourceFile,LineNumberTable
 -dontobfuscate
+
+# the native code of sherpa-onnx finds classes, fields and methods by name, and the library comes without rules
+-keep class com.k2fsa.sherpa.onnx.** { *; }

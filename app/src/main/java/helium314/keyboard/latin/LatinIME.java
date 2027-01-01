@@ -49,6 +49,8 @@ import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.InputPointers;
 import helium314.keyboard.latin.define.DebugFlags;
+import helium314.keyboard.latin.dictation.DictationController;
+import helium314.keyboard.latin.dictation.SpeechModel;
 import helium314.keyboard.latin.dictionary.history.UserHistoryDictUtils;
 import helium314.keyboard.latin.inputlogic.InputLogic;
 import helium314.keyboard.latin.settings.Settings;
@@ -77,7 +79,9 @@ import helium314.keyboard.latin.utils.SubtypeLocaleUtils;
 import helium314.keyboard.latin.utils.SubtypeSettings;
 import helium314.keyboard.latin.utils.SubtypeState;
 import helium314.keyboard.latin.utils.ToolbarMode;
+import helium314.keyboard.settings.SettingsActivity;
 import helium314.keyboard.settings.SettingsActivity2;
+import helium314.keyboard.settings.SettingsDestination;
 import kotlin.Unit;
 
 import java.util.ArrayList;
@@ -113,7 +117,9 @@ public class LatinIME extends InputMethodService implements
     private DictionaryFacilitator mDictionaryFacilitator = // non-final for active gesture data gathering, revert when data gathering phase is done (end of 2026 latest)
             DictionaryFacilitatorProvider.getDictionaryFacilitator(false);
     private final DictionaryFacilitator mOriginalDictionaryFacilitator = mDictionaryFacilitator;
-    final InputLogic mInputLogic = new InputLogic(this, this, mDictionaryFacilitator);
+    public final InputLogic mInputLogic = new InputLogic(this, this, mDictionaryFacilitator);
+
+    @Nullable private DictationController mDictation; // null if the device doesn't support it
 
     // TODO: Move these {@link View}s to {@link KeyboardSwitcher}.
     private SuggestionStripView mSuggestionStripView;
@@ -500,6 +506,8 @@ public class LatinIME extends InputMethodService implements
         mClipboardHistoryManager.onCreate();
         mHandler.onCreate();
         mReceiver.register(this);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && SpeechModel.INSTANCE.isSupported())
+            mDictation = new DictationController(this);
 
         StatsUtils.onCreate(mSettings.getCurrent(), mRichImm);
     }
@@ -614,6 +622,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onDestroy() {
+        if (mDictation != null) mDictation.onDestroy();
         mClipboardHistoryManager.onDestroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
@@ -622,6 +631,11 @@ public class LatinIME extends InputMethodService implements
         super.onDestroy();
         mHandler.removeCallbacksAndMessages(null);
         deallocateMemory();
+    }
+
+    @Nullable
+    public DictationController getDictation() {
+        return mDictation;
     }
 
     private boolean isImeSuppressedByHardwareKeyboard() {
@@ -772,6 +786,7 @@ public class LatinIME extends InputMethodService implements
 
     void onStartInputViewInternal(EditorInfo editorInfo, boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
+        if (mDictation != null) mDictation.onStartInput(editorInfo, restarting);
 
         setGestureDataGatheringMode(editorInfo, restarting);
 
@@ -930,6 +945,7 @@ public class LatinIME extends InputMethodService implements
     public void onWindowHidden() {
         super.onWindowHidden();
         Log.i(TAG, "onWindowHidden");
+        if (mDictation != null) mDictation.onWindowHidden();
         closeMainKeyboard();
         clearNavigationBarColor();
     }
@@ -937,6 +953,7 @@ public class LatinIME extends InputMethodService implements
     void onFinishInputInternal() {
         super.onFinishInput();
         Log.i(TAG, "onFinishInput");
+        if (mDictation != null) mDictation.onFinishInput();
 
         mDictionaryFacilitator.onFinishInput();
         closeMainKeyboard();
@@ -945,6 +962,7 @@ public class LatinIME extends InputMethodService implements
     void onFinishInputViewInternal(final boolean finishingInput) {
         super.onFinishInputView(finishingInput);
         Log.i(TAG, "onFinishInputView");
+        if (mDictation != null) mDictation.onFinishInput();
         cleanupInternalStateForFinishInput();
     }
 
@@ -986,6 +1004,8 @@ public class LatinIME extends InputMethodService implements
                 return;
             mKeyboardSwitcher.updateShiftState(getCurrentAutoCapsState(), getCurrentRecapitalizeState());
         }
+        // inserted text must not become a word that is being typed
+        if (mDictation != null && mDictation.isPadOpen()) mHandler.cancelResumeSuggestions();
     }
 
     /**
@@ -1243,8 +1263,8 @@ public class LatinIME extends InputMethodService implements
     // This method is public for testability of LatinIME, but also in the future it should
     // completely replace #onCodeInput.
     public void onEvent(@NonNull final Event event) {
-        if (KeyCode.VOICE_INPUT == event.getKeyCode()) {
-            mRichImm.switchToShortcutIme(this);
+        if (KeyCode.VOICE_INPUT == event.getKeyCode() && mDictation != null) {
+            mDictation.onMicrophoneKey();
         }
         InputTransaction completeInputTransaction =
                 mInputLogic.onCodeInput(mSettings.getCurrent(), event, mKeyboardSwitcher.getKeyboardCapsMode(), mHandler);
@@ -1519,11 +1539,20 @@ public class LatinIME extends InputMethodService implements
     }
 
     public void launchSettings() {
+        launchSettings(null);
+    }
+
+    public void launchVoiceInputSettings() {
+        launchSettings(SettingsDestination.VoiceInput);
+    }
+
+    private void launchSettings(@Nullable String screen) {
         mInputLogic.commitTyped(mSettings.getCurrent(), LastComposedWord.NOT_A_SEPARATOR);
         requestHideSelf(0);
         closeMainKeyboard();
         Intent intent = new Intent();
         intent.setClass(LatinIME.this, SettingsActivity2.class);
+        if (screen != null) intent.putExtra(SettingsActivity.EXTRA_SCREEN, screen);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -1610,6 +1639,7 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        if (mDictation != null) mDictation.onTrimMemory(level);
         // deallocateMemory already always called on hiding (with a short delay)
         if (level > TRIM_MEMORY_BACKGROUND) {
             KeyboardLayoutSet.Companion.onSystemLocaleChanged(); // clears caches, nothing else

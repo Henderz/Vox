@@ -34,6 +34,8 @@ import helium314.keyboard.keyboard.internal.ShiftMode
 import helium314.keyboard.keyboard.internal.keyboard_parser.loadEmojiDefaultVersionsAndPopupSpecs
 import helium314.keyboard.latin.CapsMode
 import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.dictation.DictationPadView
+import helium314.keyboard.latin.dictation.SpeechModel
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.RichInputMethodSubtype
@@ -83,6 +85,7 @@ class KeyboardSwitcher private constructor() {
         return view
     }
     private var emojiPalettes: EmojiPalettesView? = null
+    private var dictationPad: DictationPadView? = null
 
     // created on init, i.e. only available when set as active input method
     private lateinit var latinIME: LatinIME
@@ -141,6 +144,7 @@ class KeyboardSwitcher private constructor() {
         this.inputView = inputView
         emojiPalettes = null
         clipboardHistory = null
+        dictationPad = null
         inputView.wrapperView.keyboardActionListener = latinIME.mKeyboardActionListener
         inputView.keyboardView.setHardwareAcceleratedDrawingEnabled(isHardwareAcceleratedDrawingEnabled)
         inputView.keyboardView.setKeyboardActionListener(latinIME.mKeyboardActionListener)
@@ -148,6 +152,7 @@ class KeyboardSwitcher private constructor() {
 
         prefs.registerOnSharedPreferenceChangeListener(inputView.suggestionStripView)
         PointerTracker.switchTo(inputView.keyboardView)
+        if (latinIME.dictation?.isPadOpen() == true) showDictationPad()
         return inputView.root
     }
 
@@ -288,6 +293,22 @@ class KeyboardSwitcher private constructor() {
                 Log.e(TAG, "even fallback to defaults failed: ${e2.keyboardId}", e2.cause)
             }
         }
+    }
+
+    /** The pad covers the keyboard, which stays as it is. So nothing else needs to know about the pad. */
+    fun showDictationPad() {
+        val inputView = inputView ?: return
+        inputView.keyboardView.cancelAllOngoingEvents()
+        val pad = dictationPad ?: inputView.dictationPadStub.inflate() as DictationPadView
+        dictationPad = pad
+        pad.isVisible = true
+        inputView.root.setCovered(true)
+        latinIME.dictation?.onPadShown(pad)
+    }
+
+    fun hideDictationPad() {
+        dictationPad?.isGone = true
+        inputView?.root?.setCovered(false)
     }
 
     fun onHideWindow() {
@@ -665,7 +686,7 @@ class KeyboardSwitcher private constructor() {
             inputView.keyboardView.setKeyboard(newKeyboard)
             inputView.root.setKeyboardTopPadding(newKeyboard.mTopPadding)
             inputView.keyboardView.setKeyPreviewPopupEnabled(currentSettingsValues.mKeyPreviewPopupOn)
-            inputView.keyboardView.updateShortcutKey(richImm.isShortcutImeReady)
+            inputView.keyboardView.updateShortcutKey(SpeechModel.isSupported)
             val subtypeChanged = (oldKeyboard == null) || newKeyboard.mId.subtype != oldKeyboard.mId.subtype
             val languageOnSpacebarFormatType = LanguageOnSpacebarUtils.getLanguageOnSpacebarFormatType(newKeyboard.mId.subtype)
             val hasMultipleEnabledIMEsOrSubtypes = richImm.hasMultipleEnabledIMEsOrSubtypes(true)

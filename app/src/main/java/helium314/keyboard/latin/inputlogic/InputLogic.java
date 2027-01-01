@@ -213,6 +213,18 @@ public final class InputLogic {
     /**
      * Clean up the input logic after input is finished.
      */
+    /** Commits a half-typed word, and forgets everything about it. Used before text is inserted by something else than typing. */
+    public void finishTyping(SettingsValues settingsValues) {
+        mLatinIME.mHandler.cancelResumeSuggestions();
+        if (mWordComposer.isComposingWord()) {
+            mConnection.beginBatchEdit();
+            commitTyped(settingsValues, LastComposedWord.NOT_A_SEPARATOR);
+            mConnection.endBatchEdit();
+        }
+        resetComposingState(true);
+        mSpaceState = SpaceState.NONE;
+    }
+
     public void finishInput() {
         if (mWordComposer.isComposingWord()) {
             mConnection.finishComposingText();

@@ -70,6 +70,18 @@ jobs:
           grep -q "^application-label:'Vox Keyboard'$" <<< "$badging" || fail "wrong app name"
           grep -q "^native-code: 'arm64-v8a'$" <<< "$badging" || fail "wrong ABI"
           if grep -q "android.permission.INTERNET" <<< "$badging"; then fail "APK requests the INTERNET permission"; fi
+          # same list as allowedPermissions in app/build.gradle.kts
+          allowed="android.permission.READ_USER_DICTIONARY
+          android.permission.WRITE_USER_DICTIONARY
+          android.permission.READ_CONTACTS
+          android.permission.VIBRATE
+          android.permission.RECEIVE_BOOT_COMPLETED
+          android.permission.RECORD_AUDIO
+          com.vox.keyboard.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          requested=$(sed -nE "s/^uses-permission[^:]*: name='([^']*)'.*/\1/p" <<< "$badging")
+          [ -n "$requested" ] || fail "could not read the permissions of the APK"
+          unexpected=$(grep -vxF "$allowed" <<< "$requested" || true)
+          if [ -n "$unexpected" ]; then fail "APK requests permissions that are not allowed: $unexpected"; fi
 
       # an APK with any other key would not install as an update, so it must not be uploaded
       - name: Verify signature

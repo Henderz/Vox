@@ -19,6 +19,17 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // official release files of sherpa-onnx, the checksum is pinned in gradle/verification-metadata.xml
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    url = uri("https://github.com/k2-fsa/sherpa-onnx/releases/download")
+                    patternLayout { artifact("v[revision]/[module]-[revision].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.k2fsa.sherpa.onnx", "sherpa-onnx") }
+        }
         maven { url = uri("https://jitpack.io") }
     }
 }

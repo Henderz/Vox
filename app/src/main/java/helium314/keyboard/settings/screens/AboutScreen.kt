@@ -55,6 +55,7 @@ fun AboutScreen(
         SettingsWithoutKey.APP,
         SettingsWithoutKey.VERSION,
         SettingsWithoutKey.LICENSE,
+        SettingsWithoutKey.DICTATION_LICENSES,
         SettingsWithoutKey.HIDDEN_FEATURES,
         SettingsWithoutKey.GITHUB_WIKI,
         SettingsWithoutKey.COMMUNITY_LINKS,
@@ -105,6 +106,26 @@ fun createAboutSettings(context: Context) = listOf(
                 intent.data = Links.LICENSE.toUri()
                 intent.action = Intent.ACTION_VIEW
                 ctx.startActivity(intent)
+            },
+            icon = R.drawable.ic_settings_about_license
+        )
+    },
+    Setting(context, SettingsWithoutKey.DICTATION_LICENSES, R.string.voice_input_licenses, R.string.voice_input_licenses_summary) {
+        val ctx = LocalContext.current
+        Preference(
+            name = it.title,
+            description = it.description,
+            onClick = {
+                val assets = ctx.assets
+                val text = listOf("sherpa-onnx" to "sherpa-onnx", "ONNX Runtime" to "onnxruntime", "Silero VAD" to "silero-vad", "Hex" to "hex")
+                    .joinToString("\n\n\n") { (name, file) ->
+                        name + "\n\n" + assets.open("licenses/$file.txt").use { stream -> stream.reader().readText() }.trim('\n')
+                    }
+                AlertDialog.Builder(ctx)
+                    .setTitle(R.string.voice_input_licenses)
+                    .setMessage(text)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
             },
             icon = R.drawable.ic_settings_about_license
         )

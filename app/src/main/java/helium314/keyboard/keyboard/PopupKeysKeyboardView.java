@@ -24,7 +24,7 @@ import helium314.keyboard.accessibility.PopupKeysKeyboardAccessibilityDelegate;
 import helium314.keyboard.keyboard.internal.KeyDrawParams;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
 import helium314.keyboard.latin.R;
-import helium314.keyboard.latin.RichInputMethodManager;
+import helium314.keyboard.latin.dictation.SpeechModel;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.CoordinateUtils;
 import kotlin.Unit;
@@ -112,7 +112,7 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
         }
         final Key shortcutKey = keyboard.getKey(KeyCode.VOICE_INPUT);
         if (shortcutKey != null) {
-            shortcutKey.setEnabled(RichInputMethodManager.getInstance().isShortcutImeReady());
+            shortcutKey.setEnabled(SpeechModel.INSTANCE.isSupported());
             invalidateKey(shortcutKey);
         }
     }
