@@ -377,7 +377,9 @@ class DictationController internal constructor(
     }
 
     private fun display() {
-        updateScreenOn()
+        // read once, because other threads change it
+        val isFinishing = engine.isFinishing
+        updateScreenOn(isFinishing)
         val pad = pad ?: return
         if (!isPadOpen) return
         val isListening = engine.isRecording
@@ -390,7 +392,7 @@ class DictationController internal constructor(
             isListening && !isReady -> R.string.dictation_getting_ready to R.drawable.sym_keyboard_voice_rounded
             isListening && engine.isLiveUpdatePaused -> R.string.dictation_listening_hot to R.drawable.sym_keyboard_voice_rounded
             isListening -> R.string.dictation_listening to R.drawable.sym_keyboard_voice_rounded
-            engine.isFinishing -> R.string.dictation_finishing to R.drawable.ic_dictation_wait
+            isFinishing -> R.string.dictation_finishing to R.drawable.ic_dictation_wait
             else -> R.string.dictation_paused to R.drawable.ic_dictation_pause
         }
         val waiting = pendingInsert?.draft?.parts().orEmpty()
@@ -409,8 +411,8 @@ class DictationController internal constructor(
         ))
     }
 
-    private fun updateScreenOn() {
-        val keepOn = isPadOpen && keepsScreenOn(engine.isRecording, engine.isFinishing,
+    private fun updateScreenOn(isFinishing: Boolean = engine.isFinishing) {
+        val keepOn = isPadOpen && keepsScreenOn(engine.isRecording, isFinishing,
             SystemClock.elapsedRealtime() - engine.quietSince, config.pauseAfterSilenceMs)
         val window = ime.window?.window ?: return
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

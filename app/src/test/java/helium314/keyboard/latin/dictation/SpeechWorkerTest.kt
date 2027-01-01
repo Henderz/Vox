@@ -246,6 +246,25 @@ class SpeechWorkerTest {
         assertEquals(3200, small.position)
     }
 
+    @Test fun queueIsBusyUntilTheLastItemWasProcessed() {
+        queue.add(QueueItem.Flush)
+        assertTrue(queue.isBusy)
+        queue.take(0)
+        assertTrue(queue.isEmpty)
+        assertTrue(queue.isBusy)
+        queue.onProcessed()
+        assertFalse(queue.isBusy)
+    }
+
+    @Test fun workerIsNotBusyAfterAnError() {
+        start()
+        speak(1, 1000)
+        transcriptionFails = true
+        stop()
+        work()
+        assertFalse(queue.isBusy)
+    }
+
     @Test fun modelIsUnloadedAfterSomeTimeWithoutUse() {
         start()
         speak(1, 1000)

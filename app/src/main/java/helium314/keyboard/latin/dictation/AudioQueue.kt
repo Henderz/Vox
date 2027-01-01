@@ -37,9 +37,12 @@ internal class AudioQueue(@Volatile var maxSamples: Int) {
     private var waiting = 0
     private var woken = false
     private var isOpen = false
+    private var isProcessing = false
 
     val waitingSamples get() = synchronized(lock) { waiting }
     val isEmpty get() = synchronized(lock) { items.isEmpty() }
+    /** True while there are items, or the last one is still being processed. */
+    val isBusy get() = synchronized(lock) { items.isNotEmpty() || isProcessing }
     /** Number of samples added so far. */
     val position get() = synchronized(lock) { recorded }
 
@@ -82,7 +85,10 @@ internal class AudioQueue(@Volatile var maxSamples: Int) {
         lock.notifyAll()
     }
 
-    /** Waits until there is an item, [wake] was called or [timeoutMs] is over. Null timeout waits forever. */
+    /**
+     * Waits until there is an item, [wake] was called or [timeoutMs] is over. Null timeout waits forever.
+     * [onProcessed] must be called when done with the item.
+     */
     fun take(timeoutMs: Long?): QueueItem? = synchronized(lock) {
         if (items.isEmpty() && !woken && timeoutMs != 0L) {
             if (timeoutMs == null) lock.wait() else lock.wait(timeoutMs)
@@ -90,8 +96,11 @@ internal class AudioQueue(@Volatile var maxSamples: Int) {
         woken = false
         val item = items.removeFirstOrNull()
         if (item is QueueItem.Audio) waiting -= item.pcm.size
+        isProcessing = item != null // in the same step as removing it, so it never looks like there is nothing to do
         item
     }
+
+    fun onProcessed() = synchronized(lock) { isProcessing = false }
 
     /** Waits until [wake] is called, no matter what is added. */
     fun waitForWake(): Unit = synchronized(lock) {

@@ -45,6 +45,7 @@ class DictationControllerTest {
     private var modelInstalled = true
     @Volatile private var loadFails = false
     @Volatile private var loadAllowed = true
+    @Volatile private var transcriptionAllowed = true
 
     @BeforeTest fun setUp() {
         ShadowInputMethodService.reset()
@@ -63,7 +64,7 @@ class DictationControllerTest {
         controller = DictationController(ime, { modelInstalled }) {
             while (!loadAllowed) Thread.sleep(5)
             if (loadFails) throw ModelLoadException(false)
-            SpeechTools(FakeRecognizer(), FakeDetector())
+            SpeechTools(FakeRecognizer({ while (!transcriptionAllowed) Thread.sleep(2) }), FakeDetector())
         }
         // the keyboard has none, because the test device is not supported
         LatinIME::class.java.getDeclaredField("mDictation").apply { isAccessible = true }.set(ime, controller)
@@ -72,6 +73,7 @@ class DictationControllerTest {
 
     @AfterTest fun tearDown() {
         loadAllowed = true
+        transcriptionAllowed = true
         controller.onDestroy()
     }
 
@@ -170,8 +172,11 @@ class DictationControllerTest {
         open()
         speak(7, 700)
         waitFor("live text") { padText == "7" }
+        transcriptionAllowed = false
         insert()
-        controller.onStartInput(editorInfo("other"), false) // before it was transcribed
+        assertEquals(string(R.string.dictation_inserting), state)
+        controller.onStartInput(editorInfo("other"), false)
+        transcriptionAllowed = true // the text is ready now, but it's too late
         waitFor("closed") { !isPadVisible }
         idle(1000)
         assertEquals("", fieldText)

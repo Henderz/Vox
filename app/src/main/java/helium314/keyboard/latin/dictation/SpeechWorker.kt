@@ -58,10 +58,9 @@ internal class SpeechWorker(
     @Volatile private var unloadWanted = false
     @Volatile private var lastUse = 0L
     @Volatile private var reloadWanted = false
-    @Volatile private var working = false
 
     /** True while audio or commands are being worked on or waiting, but not if they have to wait for [requestLoad]. */
-    val isBusy get() = (working || !queue.isEmpty) && loadState != LoadState.FAILED && loadState != LoadState.FAILED_LOW_MEMORY
+    val isBusy get() = queue.isBusy && loadState != LoadState.FAILED && loadState != LoadState.FAILED_LOW_MEMORY
 
     /** Load the model now, and again if it failed before. */
     fun requestLoad() {
@@ -107,7 +106,6 @@ internal class SpeechWorker(
             return false
         }
         val item = queue.take(if (!wait) 0 else if (tools != null && isIdle) unusedTimeLeft() else null) ?: return false
-        working = true
         try {
             process(item)
         } catch (_: RuntimeException) {
@@ -118,7 +116,7 @@ internal class SpeechWorker(
             tools = null
             loadState = LoadState.FAILED
         } finally {
-            working = false
+            queue.onProcessed()
         }
         if (item !is QueueItem.Audio) onPhraseFinished()
         return true
