@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.latin.dictation
 
+import helium314.keyboard.latin.dictation.text.TextRules
+import helium314.keyboard.latin.dictation.text.VocabularyTerm
+import helium314.keyboard.latin.dictation.text.splitByPhrases
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -140,6 +143,95 @@ class DictationDraftTest {
         assertTrue(draft.isEmpty)
         assertEquals("", draft.text())
         assertFalse(draft.isActive)
+    }
+
+    private val rules = TextRules(vocabulary = listOf(VocabularyTerm("OpenCode")))
+    private val improved = DictationDraft(rules::apply)
+
+    @Test fun neighboringPhrasesAreProcessedTogether() {
+        improved.onPhrase(1, "Um, keep the layout.")
+        assertEquals("Keep the layout.", improved.text())
+        improved.onLive(2, "Until um we")
+        assertEquals("Keep the layout. Until um we", improved.text()) // not finished yet
+        improved.onPhrase(2, "Until um we confirm it in open code.")
+        assertEquals("Keep the layout until we confirm it in OpenCode.", improved.text())
+    }
+
+    @Test fun lineBreakSeparatesSentences() {
+        improved.onPhrase(1, "keep the layout.")
+        improved.addLineBreak()()
+        improved.onPhrase(2, "Until um we confirm it.")
+        assertEquals("keep the layout.\nUntil we confirm it.", improved.text())
+    }
+
+    @Test fun asHeardShowsTheOriginalExceptForEditedPhrases() {
+        improved.onPhrase(1, "Um, first one.")
+        improved.onPhrase(2, "Uh, second one.")
+        improved.deleteWord()
+        assertEquals("First one. Second", improved.text())
+        improved.onPhrase(3, "Er, third one.")
+        assertEquals("First one. Second Third one.", improved.text())
+        assertTrue(improved.isImproved)
+        improved.showsOriginal = true
+        assertEquals("Um, first one. Second Er, third one.", improved.text())
+        improved.deleteWord()
+        assertEquals("Um, first one. Second Er, third", improved.text())
+        improved.showsOriginal = false
+        assertEquals("First one. Second Er, third", improved.text())
+    }
+
+    @Test fun editingDoesNotChangeTheTextBefore() {
+        improved.onPhrase(1, "Keep the layout.")
+        improved.onPhrase(2, "Until we confirm it.")
+        assertEquals("Keep the layout until we confirm it.", improved.text())
+        improved.deleteWord()
+        assertEquals("Keep the layout until we confirm", improved.text())
+        repeat(4) { improved.deleteWord() }
+        assertEquals("Keep the", improved.text())
+        improved.onPhrase(3, "Old one.")
+        assertEquals("Keep the Old one.", improved.text())
+    }
+
+    @Test fun phraseOfFillersIsNotDisplayed() {
+        improved.onPhrase(1, "First.")
+        improved.onPhrase(2, "Um.")
+        assertEquals("First.", improved.text())
+        improved.deleteWord()
+        assertEquals("", improved.text())
+        assertTrue(improved.isEmpty)
+    }
+
+    @Test fun spokenLineBreaks() {
+        val draft = DictationDraft(TextRules(spokenFormatting = true)::apply)
+        draft.onPhrase(1, "Hello. New line.")
+        draft.onPhrase(2, "Next one.")
+        assertEquals("Hello.\nNext one.", draft.text())
+        draft.deleteWord(); draft.deleteWord()
+        assertEquals("Hello.\n", draft.text())
+        draft.deleteWord()
+        assertEquals("Hello.", draft.text())
+    }
+
+    @Test fun unchangedTextNeedsNoAsHeard() {
+        improved.onPhrase(1, "Nothing to do.")
+        assertFalse(improved.isImproved)
+    }
+
+    @Test fun partsOfProcessedTextAreComplete() {
+        for (phrases in listOf(
+            listOf("Um, keep the layout.", "Until we, uh, confirm it.", "Um.", "i think so"),
+            listOf("the the", "the build is done. and", "Just wait"),
+            listOf("new line", "a new line new paragraph b", "c"),
+            listOf("open", "code is great"),
+        )) {
+            val text = TextRules(spokenFormatting = true, vocabulary = listOf(VocabularyTerm("OpenCode"))).apply(phrases.joinToString(" "))
+            val parts = splitByPhrases(phrases, text)!!
+            assertEquals(phrases.size, parts.size)
+            var joined = ""
+            for (part in parts) if (part.isNotEmpty())
+                joined += (if (joined.isEmpty() || joined.endsWith('\n') || part.startsWith('\n')) "" else " ") + part
+            assertEquals(text, joined)
+        }
     }
 
     @Test fun contentIsNotPrinted() {

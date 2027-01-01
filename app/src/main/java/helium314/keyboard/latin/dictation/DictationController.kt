@@ -23,9 +23,9 @@ import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.dictation.text.TextRules
 import helium314.keyboard.latin.permissions.PermissionsUtil
 import helium314.keyboard.latin.settings.Settings
-import helium314.keyboard.latin.utils.prefs
 
 /**
  * Connects the keyboard, the dictation pad and the [DictationEngine]. Used on the main thread.
@@ -54,9 +54,8 @@ class DictationController internal constructor(
 
     private val main = Handler(Looper.getMainLooper())
     private val keyboardSwitcher get() = KeyboardSwitcher.getInstance()
-    private val config get() = DictationConfig(
-        fasterMoreMemory = ime.prefs().getBoolean(PREF_FASTER, false)
-    )
+    private val config get() = DictationSettings.config(ime)
+    private var textRules = TextRules.NONE // read when opening the pad
 
     private var draft = newDraft()
     private var pendingInsert: PendingInsert? = null
@@ -160,6 +159,10 @@ class DictationController internal constructor(
             update()
         }
 
+        override fun onAsHeard() {
+            draft.showsOriginal = !draft.showsOriginal
+        }
+
         override fun onInsert(close: Boolean) = insert(close)
         override fun onClose() = closePad()
 
@@ -179,7 +182,7 @@ class DictationController internal constructor(
     private val isLoadFailed get() =
         engine.loadState == SpeechWorker.LoadState.FAILED || engine.loadState == SpeechWorker.LoadState.FAILED_LOW_MEMORY
 
-    private fun newDraft() = DictationDraft { update() }
+    private fun newDraft() = DictationDraft({ textRules.apply(it) }) { update() }
 
     private fun isLocked(): Boolean {
         val keyguard = ime.getSystemService(android.app.KeyguardManager::class.java)
@@ -201,6 +204,7 @@ class DictationController internal constructor(
             return ime.launchVoiceInputSettings()
         }
         ime.mInputLogic.finishTyping(Settings.getValues())
+        textRules = DictationSettings.textRules(ime)
         isPadOpen = true
         notice = null
         keyboardSwitcher.showDictationPad()
@@ -399,6 +403,7 @@ class DictationController internal constructor(
                 else R.string.dictation_resume,
             clearAction = recoverable?.action ?: R.string.dictation_clear,
             canInsert = pendingInsert == null,
+            asHeard = if (draft.showsOriginal) true else if (draft.isImproved) false else null,
         ))
     }
 
@@ -423,7 +428,6 @@ class DictationController internal constructor(
     }
 
     companion object {
-        const val PREF_FASTER = "dictation_faster_more_memory"
         private const val RESTART_AFTER_INSERT_MS = 1500L
     }
 }

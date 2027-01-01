@@ -65,6 +65,8 @@ anything else that holds private text must register there too.
 The speech model is never committed or bundled. Users import it in Settings → Voice input.
 The supported files with size and SHA-256 are in `SpeechModelStore.kt`. The small Silero VAD model is in the assets.
 
+Text rules for finished phrases are in the `text` package, one file for each, and `TextRules` applies them in order.
+
 Code ported from [Hex](https://github.com/anomalyco/hex) (MIT) needs a note with the original file, and its license stays in `assets/licenses`.
 
 ## Naming

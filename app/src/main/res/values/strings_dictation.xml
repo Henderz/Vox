@@ -32,6 +32,9 @@
     <string name="dictation_undo">Undo</string>
     <string name="dictation_put_back">Put back</string>
     <string name="dictation_delete_word">Delete word</string>
+    <!-- shows the text without corrections -->
+    <string name="dictation_as_heard">As heard</string>
+    <string name="dictation_as_heard_on">✓ As heard</string>
     <string name="dictation_hint">Speak, the text appears here</string>
     <!-- messages without pad -->
     <string name="dictation_not_here">Dictation is not available in this field</string>

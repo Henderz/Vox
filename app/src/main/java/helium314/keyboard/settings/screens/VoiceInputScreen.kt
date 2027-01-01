@@ -39,7 +39,7 @@ import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.dictation.DictationController
+import helium314.keyboard.latin.dictation.DictationSettings
 import helium314.keyboard.latin.dictation.DictationShared
 import helium314.keyboard.latin.dictation.DictationStats
 import helium314.keyboard.latin.dictation.ImportResult
@@ -69,7 +69,7 @@ fun VoiceInputScreen(onClickBack: () -> Unit) {
                 SwitchPreference(
                     name = stringResource(R.string.voice_input_faster),
                     description = stringResource(R.string.voice_input_faster_summary),
-                    key = DictationController.PREF_FASTER,
+                    key = DictationSettings.PREF_FASTER,
                     default = false,
                 )
                 MeasurementPreferences()

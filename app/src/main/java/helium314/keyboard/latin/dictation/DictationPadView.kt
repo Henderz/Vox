@@ -44,6 +44,7 @@ internal class PadContent(
     @StringRes val mainAction: Int, // pause, resume or retry
     @StringRes val clearAction: Int, // clear, undo or put back
     val canInsert: Boolean,
+    val asHeard: Boolean?, // null if there is no difference
 )
 
 internal interface PadListener {
@@ -51,6 +52,7 @@ internal interface PadListener {
     fun onNewLine()
     fun onClearOrUndo()
     fun onDeleteWord()
+    fun onAsHeard()
     fun onInsert(close: Boolean)
     fun onClose()
     fun onButtonTouched(view: View)
@@ -69,10 +71,13 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
     private val delete by lazy { findViewById<TextView>(R.id.dictation_delete) }
     private val insert by lazy { findViewById<TextView>(R.id.dictation_insert) }
     private val insertClose by lazy { findViewById<TextView>(R.id.dictation_insert_close) }
+    private val asHeard by lazy { findViewById<TextView>(R.id.dictation_as_heard) }
     private val close by lazy { findViewById<ImageButton>(R.id.dictation_close) }
 
     private var textColor = 0
     private var changingTextColor = 0
+    private var activeBackground = 0
+    private var activeTextColor = 0
     private var content: PadContent? = null
     private var displayedText = ""
     private var showLabels = true
@@ -126,6 +131,11 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
         for (button in listOf(insert, insertClose))
             styleButton(button, insertBackground, insertTextColor)
 
+        styleButton(asHeard, colors.get(ColorType.FUNCTIONAL_KEY_BACKGROUND), textColor)
+        activeBackground = insertBackground
+        activeTextColor = insertTextColor
+
+        asHeard.setOnClickListener { listener.onAsHeard() }
         pause.setOnClickListener { listener.onPauseOrResume() }
         newLine.setOnClickListener { listener.onNewLine() }
         clear.setOnClickListener { listener.onClearOrUndo() }
@@ -148,7 +158,7 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
             }
             true
         }
-        for (button in listOf(pause, newLine, clear, insert, insertClose, close)) button.setOnTouchListener { view, event ->
+        for (button in listOf(pause, newLine, clear, insert, insertClose, asHeard, close)) button.setOnTouchListener { view, event ->
             if (event.actionMasked == MotionEvent.ACTION_DOWN) listener.onButtonTouched(view)
             false
         }
@@ -207,6 +217,14 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
         for (button in listOf(insert, insertClose)) {
             button.isEnabled = new.canInsert
             button.alpha = if (new.canInsert) 1f else 0.5f
+        }
+        asHeard.isVisible = new.asHeard != null
+        if (new.asHeard != null && asHeard.isSelected != new.asHeard) {
+            asHeard.isSelected = new.asHeard // also announced by accessibility services
+            if (new.asHeard) styleButton(asHeard, activeBackground, activeTextColor)
+            else styleButton(asHeard, Settings.getValues().mColors.get(ColorType.FUNCTIONAL_KEY_BACKGROUND), textColor)
+            // not only the color shows that it's active
+            asHeard.setText(if (new.asHeard) R.string.dictation_as_heard_on else R.string.dictation_as_heard)
         }
         displayText(new.parts)
     }
