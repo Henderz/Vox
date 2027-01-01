@@ -22,7 +22,34 @@ internal class CleanupModel(
     private val prefix = if (!config.hasPrefixTokens) emptyList()
         else listOf("<asr:${source.id}>", "<style:prose>").map(tokenizer::addedToken)
 
+    /** The first run is a lot slower, because the weights have to be read from the file. */
+    fun warmUp() {
+        tokenizer.windows(listOf("Um,", "so", "we", "go."), MAX_TOKENS, prefix, OVERLAP).forEach { tagger.run(it.tokens) }
+    }
+
     override fun clean(text: String, terms: ProtectedWords): String? {
+        // If there is a pause before a correction, the speech model ends the sentence: "on Tuesday. No wait, Wednesday."
+        // The cleanup model doesn't look for corrections across sentences, so first try it as one sentence.
+        val joined = joinCorrections(text)
+        if (joined != text) {
+            val cleaned = cleanSentences(joined, terms) ?: return null
+            // otherwise it was not a correction, and the sentences stay as they were
+            if (corrections(cleaned) < corrections(joined)) return cleaned
+        }
+        return cleanSentences(text, terms)
+    }
+
+    /** Only if what follows is short and no sentence of its own, unlike "I like it. No wait, I don't." */
+    fun joinCorrections(text: String) = pauseBeforeCorrection.replace(text) { match ->
+        val (cue, replacement) = match.destructured
+        val words = replacement.split(' ')
+        if (words.size > MAX_REPLACEMENT_WORDS || SpokenNumbers.norm(words[0]).replace('’', '\'').substringBefore('\'') in sentenceStarts) match.value
+        else ", ${cue.lower()}, $replacement"
+    }
+
+    private fun corrections(text: String) = correction.findAll(text).count()
+
+    private fun cleanSentences(text: String, terms: ProtectedWords): String? {
         val lines = text.split('\n')
         val atoms = lines.map(::Atoms)
         val windows = atoms.map { tokenizer.windows(it.modelWords(), minOf(config.maxTokens, MAX_TOKENS), prefix, OVERLAP) }
@@ -59,8 +86,18 @@ internal class CleanupModel(
     companion object {
         private const val OVERLAP = 16
         private const val MAX_TOKENS = 256
-        // Hex's limits
-        private const val FIRST_WINDOW_MS = 350L
+        // Hex waits 350 ms for the first one, and up to 1 s in total. Here only inserting waits for the result, and that has
+        // its own limit. Android may have removed the weights from memory, and reading them again needs some time.
+        private const val FIRST_WINDOW_MS = 1000L
         private const val NEXT_WINDOW_MS = 250L
+
+        private const val CORRECTION = "(?:no,? wait|wait,? no|no,? sorry)\\b"
+        private val correction = Regex(CORRECTION, RegexOption.IGNORE_CASE)
+        private val pauseBeforeCorrection = Regex("\\. +($CORRECTION)[.,] +([^.?!\n]+)", RegexOption.IGNORE_CASE)
+        private const val MAX_REPLACEMENT_WORDS = 4
+        private val sentenceStarts = words("""
+            i you he she we they it that this these those there let don do does did is are was were not no what why how who where when
+            if because but and so
+        """)
     }
 }
