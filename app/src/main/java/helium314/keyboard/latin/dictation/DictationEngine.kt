@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.RequiresApi
+import helium314.keyboard.latin.dictation.cleanup.ProtectedWords
+import helium314.keyboard.latin.dictation.cleanup.TextCleaner
 import kotlin.concurrent.thread
 
 /**
@@ -19,6 +21,7 @@ import kotlin.concurrent.thread
 internal class DictationEngine(
     context: Context,
     loadModels: (DictationConfig) -> SpeechTools,
+    loadCleaner: (DictationConfig) -> TextCleaner?,
     private val listener: Listener
 ) {
     interface Listener {
@@ -40,7 +43,8 @@ internal class DictationEngine(
         onPhraseFinished = {
             measureMemory()
             main.post(listener::onEngineChanged)
-        }
+        },
+        loadCleaner = loadCleaner,
     )
     private val recorder: MicRecorder = MicRecorder(appContext, queue, worker, object : MicRecorder.Listener {
         override fun onLevel(level: Float) = listener.onLevel(level)
@@ -90,6 +94,7 @@ internal class DictationEngine(
         worker.config = config
         queue.maxSamples = msToSamples(config.maxWaitingAudioMs)
         worker.livePaused = false
+        worker.cleanupPaused = false
         switchTo(receiver)
         heardAt = SystemClock.elapsedRealtime()
         recorder.start(muteMs)
@@ -115,6 +120,10 @@ internal class DictationEngine(
     /** Forgets the phrase if it's still being spoken. What is said from now on is a new phrase. */
     fun discard(phraseId: Long) = queue.add(QueueItem.Discard(phraseId), recorder.positionNow)
 
+    /** Improves finished phrases with the cleanup model when everything recorded until now was transcribed. */
+    fun clean(text: String, terms: ProtectedWords, done: (String?) -> Unit) =
+        queue.add(QueueItem.Clean(text, terms) { main.post { done(it) } })
+
     /** Does nothing while the model is used. */
     fun unload() {
         if (!isRecording) worker.requestUnload()
@@ -137,6 +146,7 @@ internal class DictationEngine(
         val isCritical = level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL || level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE
         if (!isLow) return
         if (isRecording) {
+            worker.cleanupPaused = true // dictation is more important
             if (!isCritical) return
             recorder.stop(StopReason.LOW_MEMORY)
         }

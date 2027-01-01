@@ -23,6 +23,8 @@ import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.dictation.cleanup.ProtectedWords
+import helium314.keyboard.latin.dictation.cleanup.TextCleaner
 import helium314.keyboard.latin.dictation.text.TextRules
 import helium314.keyboard.latin.permissions.PermissionsUtil
 import helium314.keyboard.latin.settings.Settings
@@ -36,17 +38,23 @@ class DictationController internal constructor(
     private val ime: LatinIME,
     private val isModelInstalled: () -> Boolean,
     loadModels: (DictationConfig) -> SpeechTools,
+    private val cleansUp: () -> Boolean = { false },
+    loadCleaner: (DictationConfig) -> TextCleaner? = { null },
 ) {
     constructor(ime: LatinIME) : this(
         ime,
         { SpeechModel.store(ime).installedPackage() != null },
-        { loadSherpaModels(ime.applicationContext, it) }
+        { loadSherpaModels(ime.applicationContext, it) },
+        { DictationSettings.cleansUp(ime) },
+        { CleanupModelFile.store(ime).load(it.threads, SystemClock::elapsedRealtime) },
     )
 
     /** A draft that will be inserted when everything was transcribed. */
     private class PendingInsert(val draft: DictationDraft, val field: Int, val close: Boolean) {
         /** Set when it was cancelled, and the draft is still waiting for phrases. */
         var onTranscribed: (() -> Unit)? = null
+        /** Everything was transcribed, but it may still be improved. */
+        var isTranscribed = false
     }
 
     /** What was cleared, or possibly inserted. */
@@ -55,7 +63,10 @@ class DictationController internal constructor(
     private val main = Handler(Looper.getMainLooper())
     private val keyboardSwitcher get() = KeyboardSwitcher.getInstance()
     private val config get() = DictationSettings.config(ime)
-    private var textRules = TextRules.NONE // read when opening the pad
+    // read when opening the pad
+    private var textRules = TextRules.NONE
+    private var protectedWords = ProtectedWords()
+    private var useCleanup = false
 
     private var draft = newDraft()
     private var pendingInsert: PendingInsert? = null
@@ -88,7 +99,7 @@ class DictationController internal constructor(
         main.postDelayed(checkSessions, it)
     }.apply { register(session) }
 
-    private val engine: DictationEngine = DictationEngine(ime, loadModels, object : DictationEngine.Listener {
+    private val engine: DictationEngine = DictationEngine(ime, loadModels, loadCleaner, object : DictationEngine.Listener {
         override fun onEngineChanged() {
             // nothing would arrive until the user tries again, so the text must not wait for it
             if (isLoadFailed) cancelPendingInsert()
@@ -183,7 +194,18 @@ class DictationController internal constructor(
     private val isLoadFailed get() =
         engine.loadState == SpeechWorker.LoadState.FAILED || engine.loadState == SpeechWorker.LoadState.FAILED_LOW_MEMORY
 
-    private fun newDraft() = DictationDraft({ textRules.apply(it) }) { update() }
+    private fun newDraft(): DictationDraft {
+        val clean: (String, (String?) -> Unit) -> Unit = { text, done ->
+            // may have been changed in the settings since the draft was created
+            if (useCleanup) engine.clean(text, protectedWords, done) else main.post { done(null) }
+        }
+        return DictationDraft(TextImprover({ textRules.prepare(it) }, { textRules.finish(it) }, clean, ::onImproved)) { update() }
+    }
+
+    private fun onImproved() {
+        pendingInsert?.let { if (it.isTranscribed && !it.draft.isImproving) finishInsert(it) }
+        update()
+    }
 
     private fun isLocked(): Boolean {
         val keyguard = ime.getSystemService(android.app.KeyguardManager::class.java)
@@ -206,6 +228,8 @@ class DictationController internal constructor(
         }
         ime.mInputLogic.finishTyping(Settings.getValues())
         textRules = DictationSettings.textRules(ime)
+        protectedWords = ProtectedWords(textRules.terms)
+        useCleanup = cleansUp()
         isPadOpen = true
         notice = null
         keyboardSwitcher.showDictationPad()
@@ -229,7 +253,7 @@ class DictationController internal constructor(
         if (startWhenStopped) return
         notice = null
         val vibrationMs = AudioAndHapticFeedbackManager.getInstance().vibrateForDictation(true)
-        engine.start(draft, config, vibrationMs)
+        engine.start(draft, config.copy(cleanUp = useCleanup), vibrationMs)
         update()
     }
 
@@ -244,8 +268,10 @@ class DictationController internal constructor(
         pendingInsert = insert
         draft = newDraft()
         engine.switchTo(draft, afterStopping = close) {
-            if (pendingInsert === insert) finishInsert(insert)
-            else insert.onTranscribed?.invoke()
+            insert.isTranscribed = true
+            if (pendingInsert !== insert) insert.onTranscribed?.invoke()
+            else if (!insert.draft.isImproving) finishInsert(insert)
+            else main.postDelayed({ if (pendingInsert === insert) finishInsert(insert) }, MAX_WAIT_FOR_CLEANUP_MS)
         }
         if (close) engine.stop()
         update()
@@ -281,7 +307,8 @@ class DictationController internal constructor(
     private fun cancelPendingInsert() {
         val insert = pendingInsert ?: return
         pendingInsert = null
-        insert.onTranscribed = draft.putInFront(insert.draft)
+        val onTranscribed = draft.putInFront(insert.draft)
+        if (insert.isTranscribed) onTranscribed() else insert.onTranscribed = onTranscribed
         showNotInserted()
     }
 
@@ -433,6 +460,7 @@ class DictationController internal constructor(
 
     companion object {
         private const val RESTART_AFTER_INSERT_MS = 1500L
+        private const val MAX_WAIT_FOR_CLEANUP_MS = 1000L
     }
 }
 

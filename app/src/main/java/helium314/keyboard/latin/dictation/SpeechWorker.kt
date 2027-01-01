@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.latin.dictation
 
+import helium314.keyboard.latin.dictation.cleanup.TextCleaner
+
 /** The loaded models. */
 internal class SpeechTools(val recognizer: SpeechRecognizer, val detector: SpeechDetector) : AutoCloseable {
     override fun close() {
@@ -23,6 +25,8 @@ internal class SpeechWorker(
     private val stats: (DictationConfig) -> DictationStats,
     private val onLoadStateChanged: (LoadState) -> Unit,
     private val onPhraseFinished: () -> Unit = {},
+    /** Null if the cleanup model can't be used. */
+    private val loadCleaner: (DictationConfig) -> TextCleaner? = { null },
 ) {
     enum class LoadState { UNLOADED, LOADING, LOADED, FAILED, FAILED_LOW_MEMORY }
 
@@ -41,12 +45,21 @@ internal class SpeechWorker(
     /** If this changes more than the unload time, the model is loaded again before the next recording is transcribed. */
     @Volatile var config = DictationConfig()
         set(value) {
-            if (value.copy(keepModelMs = null) != field.copy(keepModelMs = null)) reloadWanted = true
+            fun speechModel(config: DictationConfig) = config.copy(keepModelMs = null, cleanUp = false)
+            if (speechModel(value) != speechModel(field)) reloadWanted = true
             field = value
             queue.wake()
         }
     /** Only transcribe finished phrases, to reduce the load on a hot phone. */
     @Volatile var livePaused = false
+    /** Free the memory of the cleanup model and don't load it again, so there is more for speech. */
+    @Volatile var cleanupPaused = false
+        set(value) {
+            field = value
+            queue.wake()
+        }
+    private var cleaner: TextCleaner? = null
+    private var cleanerFailed = false
     /** Time of the last detected speech, 0 if there was none since loading. */
     val lastSpeechAt get() = processor?.lastSpeechAt ?: 0L
 
@@ -90,6 +103,10 @@ internal class SpeechWorker(
                 return true
             }
         }
+        if (cleaner != null && (!mayCleanUp || tools == null && queue.isEmpty)) {
+            closeCleaner()
+            return true
+        }
         // audio must never be taken from the queue without a model
         if (tools == null && (loadWanted || loadState == LoadState.UNLOADED && queue.waitingSamples > 0)) {
             loadWanted = false
@@ -104,6 +121,11 @@ internal class SpeechWorker(
             // audio has to wait for the next try
             if (wait) queue.waitForWake()
             return false
+        }
+        // load it when there is nothing else to do, so it's ready for the first phrase
+        if (isRecording && queue.isEmpty && processor?.isInPhrase == false && cleaner == null && mayCleanUp && !cleanerFailed) {
+            openCleaner()
+            return true
         }
         val item = queue.take(if (!wait) 0 else if (tools != null && isIdle) unusedTimeLeft() else null) ?: return false
         try {
@@ -137,6 +159,7 @@ internal class SpeechWorker(
                 receiver = item.receiver
             }
             is QueueItem.Discard -> processor?.discard(item.phraseId)
+            is QueueItem.Clean -> item.done(clean(item))
             QueueItem.Flush -> {
                 processor?.finish(receiver)
                 processor?.reset()
@@ -147,6 +170,31 @@ internal class SpeechWorker(
             }
         }
         lastUse = clock()
+    }
+
+    private val mayCleanUp get() = config.cleanUp && !cleanupPaused
+
+    private fun openCleaner() {
+        val startTime = clock()
+        cleaner = runCatching { loadCleaner(config) }.getOrNull()
+        cleanerFailed = cleaner == null
+        if (!cleanerFailed) stats(config).cleanupLoadMs = clock() - startTime
+    }
+
+    private fun closeCleaner() {
+        cleaner?.close()
+        cleaner = null
+    }
+
+    private fun clean(item: QueueItem.Clean): String? {
+        if (!mayCleanUp) return null
+        if (cleaner == null && !cleanerFailed) openCleaner()
+        val cleaner = cleaner ?: return null
+        val startTime = clock()
+        // the text can always be used as it is, so an error here must not stop dictation
+        val cleaned = runCatching { cleaner.clean(item.text, item.terms) }.getOrNull()
+        stats(config).addCleanup(clock() - startTime, cleaned != null)
+        return cleaned
     }
 
     private fun unusedTimeLeft(): Long? {
@@ -173,6 +221,8 @@ internal class SpeechWorker(
 
     private fun unload() {
         unloadWanted = false
+        closeCleaner()
+        cleanerFailed = false
         processor?.reset()
         processor = null
         tools?.close()

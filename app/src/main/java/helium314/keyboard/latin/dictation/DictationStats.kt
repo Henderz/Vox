@@ -15,10 +15,18 @@ class DictationStats {
 
     private var short = Sum()
     private var long = Sum()
+    private var clean = Sum()
 
     var loadMs: Long? = null
         @Synchronized get
         @Synchronized set
+    var cleanupLoadMs: Long? = null
+        @Synchronized get
+        @Synchronized set
+    /** How often the cleanup model did not work or needed too long. */
+    var failedCleanups = 0
+        @Synchronized get
+        private set
     /** Updates that were left out because a transcription took longer than the update interval. */
     var skippedUpdates = 0L
         @Synchronized get
@@ -37,6 +45,13 @@ class DictationStats {
     /** Transcriptions of 6 seconds and more. */
     val longPhrases @Synchronized get() = long.get()
 
+    val cleanups @Synchronized get() = clean.get()
+
+    @Synchronized fun addCleanup(durationMs: Long, hasWorked: Boolean) {
+        clean.add(durationMs)
+        if (!hasWorked) failedCleanups++
+    }
+
     /** [updateIntervalMs] is null if it was not a live update. */
     @Synchronized fun addTranscription(audioMs: Int, durationMs: Long, updateIntervalMs: Int?) {
         if (audioMs <= 3000) short.add(durationMs)
@@ -52,7 +67,10 @@ class DictationStats {
     @Synchronized fun clear() {
         short = Sum()
         long = Sum()
+        clean = Sum()
         loadMs = null
+        cleanupLoadMs = null
+        failedCleanups = 0
         skippedUpdates = 0
         peakMemoryMb = 0
         peakUnreclaimableMb = 0
