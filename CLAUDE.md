@@ -7,6 +7,10 @@ Android keyboard based on [HeliBoard](https://github.com/HeliBorg/HeliBoard). Ko
 - **The app must never have the `android.permission.INTERNET` permission.** Not in our manifest, and not through a dependency.
   Any `./gradlew assemble…` fails if the merged manifest contains it (`CheckNoInternetPermission` in `app/build.gradle.kts`), and the
   build workflow checks the finished APK again. Never remove, weaken or bypass these checks. If a dependency brings the permission in, drop the dependency.
+- **Every permission must be in `allowedPermissions` in `app/build.gradle.kts`**, with the reason, and in the same list in the build workflow.
+  Any other permission in the merged manifest fails the build. Don't add one without asking the owner.
+- **Audio and dictated text only exist in memory.** Never save or log them, not even in debug builds.
+- **Android must not back up app data.** Keep `allowBackup="false"` and both rule files in `res/xml`.
 - **This repository is public. Never commit a signing key or password**, not even for testing, and never print them in a workflow.
   Build logs and artifacts are public too. The test key exists only in the GitHub Actions secrets and in the owner's backup.
   The key `app/vox-test.keystore` in the early history is burned: never sign anything with it.
@@ -47,6 +51,16 @@ Local debug builds use the machine's own debug key, unless `KEYSTORE_FILE` (a pa
 and `KEY_PASSWORD` are set in the environment.
 Changing the key, or lowering `versionCode`, means the app has to be uninstalled first, which deletes its settings and learned words.
 Release builds are not signed.
+
+## Dictation
+
+Code is in `helium314.keyboard.latin.dictation`. It uses the official sherpa-onnx library, which Gradle downloads from the GitHub release.
+Its checksum is pinned in `gradle/verification-metadata.xml`. Only arm64-v8a is supported.
+
+The speech model is never committed or bundled. Users import it in Settings → Voice input.
+The supported files with size and SHA-256 are in `SpeechModelStore.kt`. The small Silero VAD model is in the assets.
+
+Code ported from [Hex](https://github.com/anomalyco/hex) (MIT) needs a note with the original file, and its license stays in `assets/licenses`.
 
 ## Naming
 

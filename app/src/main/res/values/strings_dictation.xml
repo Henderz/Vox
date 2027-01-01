@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- settings -->
+    <string name="voice_input_screen">Voice input</string>
+    <string name="voice_input_screen_summary">Offline dictation: microphone and speech model</string>
+    <string name="voice_input_unsupported">Dictation needs a 64 bit ARM processor and Android 8 or later</string>
+    <string name="voice_input_permission">Microphone permission</string>
+    <string name="voice_input_permission_granted">Allowed</string>
+    <string name="voice_input_permission_missing">Missing. Tap to allow. Audio stays on this phone and is never saved.</string>
+    <string name="voice_input_model">Speech model</string>
+    <string name="voice_input_model_split">Installed: Parakeet Unified English, December 2026</string>
+    <string name="voice_input_model_single">Installed: Parakeet Unified English, April 2026</string>
+    <string name="voice_input_model_missing">Missing: %s</string>
+    <string name="voice_input_import">Import model files</string>
+    <string name="voice_input_import_summary">Select all downloaded files at once: two encoder files, decoder, joiner and tokens</string>
+    <string name="voice_input_importing">Importing, %d %%. Tap to cancel.</string>
+    <string name="voice_input_import_done">Files imported and verified</string>
+    <string name="voice_input_import_cancelled">Import cancelled</string>
+    <string name="voice_input_import_space">Not enough free space, %s more needed</string>
+    <string name="voice_input_import_wrong">Not a supported model file, or the download is damaged: %s</string>
+    <string name="voice_input_import_error">Could not read %s</string>
+    <string name="voice_input_delete">Delete speech model</string>
+    <string name="voice_input_delete_confirm">Delete the speech model? Dictation will not work until you import it again.</string>
+    <string name="voice_input_licenses">Licenses of the dictation components</string>
+    <string name="voice_input_licenses_summary">sherpa-onnx, ONNX Runtime, Silero VAD, Hex</string>
+</resources>
