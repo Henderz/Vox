@@ -9,14 +9,12 @@ interface PhraseReceiver {
     fun onLive(id: Long, text: String)
     /** The phrase [id] is finished, [text] is empty if there was nothing to understand. */
     fun onPhrase(id: Long, text: String)
-    /** Everything recorded for this receiver until the microphone stopped or the receiver was changed was delivered. */
-    fun onCaughtUp()
 }
 
 internal sealed interface QueueItem {
     class Audio(val pcm: ShortArray) : QueueItem
-    /** Finish the current phrase, what follows is for [receiver]. */
-    class Switch(val receiver: PhraseReceiver) : QueueItem
+    /** Finish the current phrase, then call [done]. What follows is for [receiver]. */
+    class Switch(val receiver: PhraseReceiver, val done: () -> Unit = { }) : QueueItem
     /** Forget the audio of the phrase, but only if [phraseId] is still being spoken. */
     class Discard(val phraseId: Long) : QueueItem
     /** The microphone stopped: finish the current phrase. */
@@ -38,11 +36,15 @@ internal class AudioQueue(private val maxSamples: Int) {
     private var recorded = 0L
     private var waiting = 0
     private var woken = false
+    private var isOpen = false
 
     val waitingSamples get() = synchronized(lock) { waiting }
     val isEmpty get() = synchronized(lock) { items.isEmpty() }
     /** Number of samples added so far. */
     val position get() = synchronized(lock) { recorded }
+
+    /** Must be called before recording starts. Until [QueueItem.Flush] is added, commands may have a position in the future. */
+    fun open() = synchronized(lock) { isOpen = true }
 
     /** Returns false if the queue is full, then nothing is added. */
     fun add(pcm: ShortArray): Boolean = synchronized(lock) {
@@ -67,14 +69,15 @@ internal class AudioQueue(private val maxSamples: Int) {
         waiting += to - from
     }
 
-    /** [position] may be after the end of the audio that was added until now. */
+    /** [position] may be after the end of the audio that was added until now, [END] is when the recording stops. */
     fun add(command: QueueItem, position: Long = 0): Unit = synchronized(lock) {
-        if (position > recorded || pending.isNotEmpty() && command != QueueItem.Flush) {
+        if (command != QueueItem.Flush && isOpen && (position > recorded || pending.isNotEmpty())) {
             pending.addLast(Pending(maxOf(position, pending.lastOrNull()?.position ?: 0), command))
         } else {
             // there will be no more audio before the flush, so commands still waiting for it are due
             while (pending.isNotEmpty()) items.addLast(pending.removeFirst().item)
             items.addLast(command)
+            if (command == QueueItem.Flush) isOpen = false
         }
         lock.notifyAll()
     }
@@ -109,5 +112,9 @@ internal class AudioQueue(private val maxSamples: Int) {
         waiting = 0
         items.addLast(QueueItem.Reset)
         lock.notifyAll()
+    }
+
+    companion object {
+        const val END = Long.MAX_VALUE
     }
 }

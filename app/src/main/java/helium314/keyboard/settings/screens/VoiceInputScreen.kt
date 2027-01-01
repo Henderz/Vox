@@ -3,9 +3,12 @@ package helium314.keyboard.settings.screens
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,6 +39,9 @@ import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.dictation.DictationController
+import helium314.keyboard.latin.dictation.DictationShared
+import helium314.keyboard.latin.dictation.DictationStats
 import helium314.keyboard.latin.dictation.ImportResult
 import helium314.keyboard.latin.dictation.ModelPackage
 import helium314.keyboard.latin.dictation.SpeechModel
@@ -44,6 +50,7 @@ import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import helium314.keyboard.settings.preferences.Preference
+import helium314.keyboard.settings.preferences.SwitchPreference
 
 // temporary plain screen, will be replaced by the complete voice input settings
 @Composable
@@ -59,6 +66,13 @@ fun VoiceInputScreen(onClickBack: () -> Unit) {
                     Preference(stringResource(R.string.voice_input_unsupported), onClick = { })
                 MicrophonePermissionPreference()
                 SpeechModelPreferences()
+                SwitchPreference(
+                    name = stringResource(R.string.voice_input_faster),
+                    description = stringResource(R.string.voice_input_faster_summary),
+                    key = DictationController.PREF_FASTER,
+                    default = false,
+                )
+                MeasurementPreferences()
             }
         }
     }
@@ -144,6 +158,48 @@ private fun SpeechModelPreferences() {
                 changes++
             }
         )
+}
+
+@Composable
+private fun MeasurementPreferences() {
+    val ctx = LocalContext.current
+    var changes by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { changes++ }
+    val text = remember(changes) { measurements() }
+    Preference(
+        name = stringResource(R.string.voice_input_measurements),
+        description = stringResource(R.string.voice_input_measurements_summary) + "\n\n" + text,
+        onClick = {
+            ctx.getSystemService(ClipboardManager::class.java)
+                ?.setPrimaryClip(ClipData.newPlainText(ctx.getString(R.string.voice_input_measurements), text))
+        }
+    )
+    Preference(
+        name = stringResource(R.string.voice_input_measurements_clear),
+        onClick = {
+            DictationShared.stats(false).clear()
+            DictationShared.stats(true).clear()
+            changes++
+        }
+    )
+}
+
+// not translated, it's meant to be sent to the developer
+private fun measurements(): String {
+    val chip = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}" else Build.HARDWARE
+    return "Phone: ${Build.MODEL}, chip: $chip, Android ${Build.VERSION.RELEASE}" + listOf(false, true).joinToString("") { faster ->
+        val stats = DictationShared.stats(faster)
+        fun DictationStats.Times?.text() = if (this == null) "-" else "$averageMs ms average, $longestMs ms longest, $count times"
+        """
+
+            |Faster, uses more memory: ${if (faster) "on" else "off"}
+            |Load time: ${stats.loadMs?.let { "$it ms" } ?: "-"}
+            |Update, up to 3 s of speech: ${stats.shortPhrases.text()}
+            |Update, 6 s or more: ${stats.longPhrases.text()}
+            |Skipped updates: ${stats.skippedUpdates}
+            |Peak memory: ${stats.peakMemoryMb} MB, not reclaimable: ${stats.peakUnreclaimableMb} MB
+        """.trimMargin().trim().let { "\n\n$it" }
+    }
 }
 
 private fun resultText(ctx: Context, result: ImportResult) = when (result) {

@@ -20,7 +20,7 @@ internal class SpeechWorker(
     private val queue: AudioQueue,
     private val load: (DictationConfig) -> SpeechTools,
     private val clock: () -> Long,
-    private val stats: DictationStats,
+    private val stats: (DictationConfig) -> DictationStats,
     private val onLoadStateChanged: (LoadState) -> Unit,
     private val onPhraseFinished: () -> Unit = {},
 ) {
@@ -127,14 +127,13 @@ internal class SpeechWorker(
             }
             is QueueItem.Switch -> {
                 processor?.finish(receiver)
-                receiver?.onCaughtUp()
+                item.done()
                 receiver = item.receiver
             }
             is QueueItem.Discard -> processor?.discard(item.phraseId)
             QueueItem.Flush -> {
                 processor?.finish(receiver)
                 processor?.reset()
-                receiver?.onCaughtUp()
             }
             QueueItem.Reset -> {
                 processor?.reset()
@@ -156,8 +155,9 @@ internal class SpeechWorker(
             val config = config
             val loaded = load(config)
             tools = loaded
-            processor = PhraseProcessor(config, loaded.detector, loaded.recognizer, clock, stats) { ++phraseIds }
+            val stats = stats(config)
             stats.loadMs = clock() - startTime
+            processor = PhraseProcessor(config, loaded.detector, loaded.recognizer, clock, stats) { ++phraseIds }
             lastUse = clock()
             loadState = LoadState.LOADED
         } catch (e: ModelLoadException) {

@@ -98,6 +98,7 @@ internal class MicRecorder(
         val recording = Recording()
         current = recording
         worker.isRecording = true
+        queue.open()
         executor.execute {
             try {
                 record(recording, msToSamples(muteMs))

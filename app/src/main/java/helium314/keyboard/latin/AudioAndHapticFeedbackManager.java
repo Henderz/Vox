@@ -71,6 +71,20 @@ public final class AudioAndHapticFeedbackManager {
         mVibrator.vibrate(milliseconds);
     }
 
+    /**
+     * Vibrates once when dictation starts and twice when it stops, if vibration on keypress is enabled.
+     * @return how long the phone vibrates, in milliseconds
+     */
+    public int vibrateForDictation(final boolean start) {
+        if (mSettingsValues == null || !mSettingsValues.mVibrateOn || (mDoNotDisturb && !mSettingsValues.mVibrateInDndMode)
+                || !hasVibrator() || mSettingsValues.mKeypressVibrationDuration == 0)
+            return 0;
+        final int duration = Math.max(25, mSettingsValues.mKeypressVibrationDuration); // the default is -1
+        final long[] pattern = start ? new long[] { 0, 2 * duration } : new long[] { 0, duration, 80, duration };
+        mVibrator.vibrate(pattern, -1);
+        return start ? 2 * duration : 2 * duration + 80;
+    }
+
     private boolean reevaluateIfSoundIsOn() {
         if (mSettingsValues == null || !mSettingsValues.mSoundOn || mAudioManager == null || mDoNotDisturb) {
             return false;

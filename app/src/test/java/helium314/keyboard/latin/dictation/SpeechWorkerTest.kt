@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** A "word" is audio with a constant level, and the fake recognizer writes the level of each. Level 0 is silence. */
 class SpeechWorkerTest {
     private var now = 1000L
     private var transcriptionMs = 50L
@@ -14,60 +13,21 @@ class SpeechWorkerTest {
     private var lowMemory = false
     private var loads = 0
     private var closed = 0
-    private var running = 0
     private val clips = mutableListOf<Int>() // lengths in ms
     private val loadStates = mutableListOf<SpeechWorker.LoadState>()
 
-    private inner class FakeRecognizer : SpeechRecognizer {
-        override fun transcribe(samples: FloatArray): String {
-            assertEquals(1, ++running)
-            clips.add(samplesToMs(samples.size))
-            now += transcriptionMs
-            val words = mutableListOf<Int>()
-            var last = 0
-            for (s in samples) {
-                val level = Math.round(s * 100)
-                if (level != last && level > 0) words.add(level)
-                last = level
-            }
-            running--
-            return words.joinToString(" ")
-        }
-        override fun close() { closed++ }
-    }
-
-    /** Like Silero: speech is reported after 250 ms of it, and ends after 250 ms of silence */
-    private class FakeDetector : SpeechDetector {
-        private var position = 0L
-        private var speechWindows = 0
-        private var silentWindows = 0
-        private var begin = -1L
-        private val segments = ArrayDeque<LongRange>()
-        override val isSpeech get() = begin >= 0
-        override fun accept(window: FloatArray) {
-            position += window.size
-            if (window.any { it > 0.005f }) { speechWindows++; silentWindows = 0 } else { silentWindows++; if (begin < 0) speechWindows = 0 }
-            if (begin < 0 && speechWindows >= 8) begin = maxOf(0, position - 10 * window.size)
-            if (begin >= 0 && silentWindows >= 8) {
-                segments.add(begin until position - 7 * window.size)
-                begin = -1
-                speechWindows = 0
-            }
-        }
-        override fun nextSegment() = segments.removeFirstOrNull()
-        override fun reset() { position = 0; speechWindows = 0; silentWindows = 0; begin = -1; segments.clear() }
-        override fun close() { }
-    }
+    private val recognizer = FakeRecognizer(
+        onClip = { clips.add(samplesToMs(it)); now += transcriptionMs },
+        onClose = { closed++ }
+    )
 
     private class Receiver : PhraseReceiver {
         override var isActive = true
         val live = mutableListOf<Pair<Long, String>>()
         val phrases = mutableListOf<Pair<Long, String>>()
-        var caughtUp = 0
         val text get() = phrases.map { it.second }.filter { it.isNotEmpty() }.joinToString(" | ")
         override fun onLive(id: Long, text: String) { live.add(id to text) }
         override fun onPhrase(id: Long, text: String) { phrases.add(id to text) }
-        override fun onCaughtUp() { caughtUp++ }
     }
 
     private val queue = AudioQueue(msToSamples(120_000))
@@ -76,8 +36,8 @@ class SpeechWorkerTest {
         loads++
         if (lowMemory) throw ModelLoadException(true)
         if (loadFails-- > 0) throw ModelLoadException(false)
-        SpeechTools(FakeRecognizer(), FakeDetector())
-    }, { now }, stats, { loadStates.add(it) })
+        SpeechTools(recognizer, FakeDetector())
+    }, { now }, { stats }, { loadStates.add(it) })
     private val receiver = Receiver()
 
     private fun work() { while (worker.step(wait = false)) { /* continue */ } }
@@ -91,6 +51,7 @@ class SpeechWorkerTest {
         work()
     }
     private fun start() {
+        queue.open()
         queue.add(QueueItem.Switch(receiver))
         worker.isRecording = true
         worker.requestLoad()
@@ -117,10 +78,10 @@ class SpeechWorkerTest {
         stop()
         work()
         assertEquals("3", receiver.text)
-        assertEquals(1, receiver.caughtUp)
     }
 
     @Test fun audioBeforeTheModelIsLoadedIsNotLost() {
+        queue.open()
         queue.add(QueueItem.Switch(receiver))
         worker.isRecording = true
         audio(1, 2000); audio(0, 600); audio(2, 1000); audio(0, 600); audio(3, 1000)
@@ -195,27 +156,39 @@ class SpeechWorkerTest {
 
     @Test fun speechAfterSwitchingBelongsToTheNextReceiver() {
         val next = Receiver()
+        var done = 0
         start()
         speak(1, 1000)
         // the tap was 50 ms after the last audio was read
-        queue.add(QueueItem.Switch(next), queue.position + 800)
-        assertEquals(0, receiver.caughtUp)
+        queue.add(QueueItem.Switch(next) { assertEquals("1 2", receiver.text); done++ }, queue.position + 800)
+        assertEquals(0, done)
         speak(2, 1000); speak(0, 600)
         assertEquals("1 2", receiver.text) // 50 ms of the next word are before the tap
-        assertEquals(1, receiver.caughtUp)
+        assertEquals(1, done)
         assertEquals("2", next.text)
     }
 
     @Test fun switchWaitingForAudioIsDoneWhenTheMicrophoneStops() {
         val next = Receiver()
+        var done = 0
         start()
         speak(1, 1000)
-        queue.add(QueueItem.Switch(next), queue.position + 1600)
+        queue.add(QueueItem.Switch(next) { assertEquals("1", receiver.text); done++ }, AudioQueue.END)
         stop()
         work()
         assertEquals("1", receiver.text)
-        assertEquals(1, receiver.caughtUp)
-        assertEquals(1, next.caughtUp)
+        assertEquals(1, done)
+        assertEquals("", next.text)
+    }
+
+    @Test fun commandForTheEndIsNotForgottenIfTheMicrophoneAlreadyStopped() {
+        var done = 0
+        start()
+        speak(1, 1000)
+        stop()
+        queue.add(QueueItem.Switch(Receiver()) { done++ }, AudioQueue.END)
+        work()
+        assertEquals(1, done)
     }
 
     @Test fun discardedPhraseNeverArrives() {

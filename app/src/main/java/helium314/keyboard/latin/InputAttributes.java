@@ -23,6 +23,8 @@ import static helium314.keyboard.latin.common.Constants.ImeOption.NO_MICROPHONE;
 
 import androidx.annotation.NonNull;
 
+import helium314.keyboard.latin.dictation.SpeechModel;
+
 /**
  * Class to hold attributes of the input field.
  */
@@ -78,7 +80,8 @@ public final class InputAttributes {
             mInputTypeShouldAutoCorrect = false;
             mApplicationSpecifiedCompletionOn = false;
             mShouldInsertSpacesAutomatically = false;
-            mShouldShowVoiceInputKey = false;
+            // terminals don't tell what the field is for
+            mShouldShowVoiceInputKey = editorInfo != null && InputType.TYPE_NULL == mInputType && SpeechModel.INSTANCE.isSupported();
             mDisableGestureFloatingPreviewText = false;
             mIsGeneralTextInput = false;
             mNoLearning = false;
@@ -101,8 +104,7 @@ public final class InputAttributes {
         final boolean noMicrophone = mIsPasswordField
                 || InputTypeUtils.isEmailVariation(variation)
                 || hasNoMicrophoneKeyOption()
-                || !RichInputMethodManager.isInitialized() // avoid crash when only using spell checker
-                || !RichInputMethodManager.getInstance().isShortcutImeReady();
+                || !SpeechModel.INSTANCE.isSupported();
         mShouldShowVoiceInputKey = !noMicrophone;
 
         mDisableGestureFloatingPreviewText = InputAttributes.inPrivateImeOptions(

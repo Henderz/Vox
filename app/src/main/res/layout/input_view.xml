@@ -15,4 +15,11 @@
     <include
         android:id="@+id/main_keyboard_frame"
         layout="@layout/main_keyboard_frame" />
+    <!-- covers the whole keyboard without changing its height -->
+    <ViewStub
+        android:id="@+id/dictation_pad_stub"
+        android:inflatedId="@+id/dictation_pad"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout="@layout/dictation_pad" />
 </helium314.keyboard.latin.InputView>

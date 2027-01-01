@@ -57,6 +57,11 @@ Release builds are not signed.
 Code is in `helium314.keyboard.latin.dictation`. It uses the official sherpa-onnx library, which Gradle downloads from the GitHub release.
 Its checksum is pinned in `gradle/verification-metadata.xml`. Only arm64-v8a is supported.
 
+`DictationController` connects the keyboard, the pad (`DictationPadView`) and `DictationEngine`, which has a thread for recording and
+one for everything that uses the model. The pad lies over the keyboard, which stays as it is, so its height never changes.
+Dictated text only goes into the app when the user taps Insert. `SessionGuard` erases everything when the phone is locked, and
+anything else that holds private text must register there too.
+
 The speech model is never committed or bundled. Users import it in Settings → Voice input.
 The supported files with size and SHA-256 are in `SpeechModelStore.kt`. The small Silero VAD model is in the assets.
 

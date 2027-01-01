@@ -16,7 +16,11 @@ import kotlin.concurrent.thread
  * Recording and transcribing have their own threads.
  */
 @RequiresApi(Build.VERSION_CODES.O)
-internal class DictationEngine(context: Context, private val listener: Listener) {
+internal class DictationEngine(
+    context: Context,
+    loadModels: (DictationConfig) -> SpeechTools,
+    private val listener: Listener
+) {
     interface Listener {
         /** The microphone, the model or the amount of waiting work changed. */
         fun onEngineChanged()
@@ -27,12 +31,11 @@ internal class DictationEngine(context: Context, private val listener: Listener)
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val queue = AudioQueue(msToSamples(DictationConfig().maxWaitingAudioMs))
-    private val stats = DictationShared.stats
     private val worker = SpeechWorker(
         queue = queue,
-        load = { loadSherpaModels(appContext, it) },
+        load = loadModels,
         clock = SystemClock::elapsedRealtime,
-        stats = stats,
+        stats = DictationShared::stats,
         onLoadStateChanged = { main.post(listener::onEngineChanged) },
         onPhraseFinished = {
             measureMemory()
@@ -70,6 +73,7 @@ internal class DictationEngine(context: Context, private val listener: Listener)
     val loadState get() = worker.loadState
     /** The microphone is off, but something is still being transcribed. */
     val isFinishing get() = !isRecording && worker.isBusy
+    val hasWaitingAudio get() = queue.waitingSamples > 0
     val isLiveUpdatePaused get() = worker.livePaused
 
     init {
@@ -95,12 +99,16 @@ internal class DictationEngine(context: Context, private val listener: Listener)
 
     fun stop(reason: StopReason? = null) = recorder.stop(reason)
 
-    /** What is said from now on is for [receiver]. The previous one still gets everything said before. */
-    fun switchTo(receiver: PhraseReceiver) {
-        if (currentReceiver?.receiver === receiver) return
-        val posting = PostingReceiver(receiver)
+    /**
+     * What is said from now on is for [receiver], or if [afterStopping] only what is said after the microphone stopped.
+     * The previous one still gets everything said before, and [done] is called after that.
+     */
+    fun switchTo(receiver: PhraseReceiver, afterStopping: Boolean = false, done: (() -> Unit)? = null) {
+        if (currentReceiver?.receiver === receiver && done == null) return
+        val posting = currentReceiver?.takeIf { it.receiver === receiver } ?: PostingReceiver(receiver)
         currentReceiver = posting
-        queue.add(QueueItem.Switch(posting), recorder.positionNow)
+        queue.add(QueueItem.Switch(posting) { if (done != null) main.post(done) },
+            if (afterStopping) AudioQueue.END else recorder.positionNow)
     }
 
     /** Forgets the phrase if it's still being spoken. What is said from now on is a new phrase. */
@@ -143,14 +151,13 @@ internal class DictationEngine(context: Context, private val listener: Listener)
         val info = Debug.MemoryInfo()
         Debug.getMemoryInfo(info)
         val swapped = info.getMemoryStat("summary.total-swap")?.toIntOrNull() ?: 0
-        stats.addMemory((info.totalPss) / 1024, (info.totalPrivateDirty + swapped) / 1024)
+        DictationShared.stats(worker.config).addMemory((info.totalPss) / 1024, (info.totalPrivateDirty + swapped) / 1024)
     }
 
     private inner class PostingReceiver(val receiver: PhraseReceiver) : PhraseReceiver {
         override val isActive get() = receiver.isActive
         override fun onLive(id: Long, text: String) = post { onLive(id, text) }
         override fun onPhrase(id: Long, text: String) = post { onPhrase(id, text) }
-        override fun onCaughtUp() = post { onCaughtUp() }
         private fun post(action: PhraseReceiver.() -> Unit) {
             main.post { if (receiver.isActive) receiver.action() }
         }
@@ -159,5 +166,8 @@ internal class DictationEngine(context: Context, private val listener: Listener)
 
 /** What the keyboard and the settings share, they run in the same process. */
 object DictationShared {
-    val stats = DictationStats()
+    private val normalStats = DictationStats()
+    private val fasterStats = DictationStats()
+    fun stats(config: DictationConfig) = stats(config.fasterMoreMemory)
+    fun stats(fasterMoreMemory: Boolean) = if (fasterMoreMemory) fasterStats else normalStats
 }

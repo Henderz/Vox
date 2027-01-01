@@ -361,8 +361,9 @@ public final class RichInputConnection implements PrivateCommandPerformer {
      *
      * @param text The text to commit. This may include styles.
      * @param newCursorPosition The new cursor position around the text.
+     * @return false if the field is not connected any more.
      */
-    public void commitText(final CharSequence text, final int newCursorPosition) {
+    public boolean commitText(final CharSequence text, final int newCursorPosition) {
         if (DEBUG_BATCH_NESTING) checkBatchEdit();
         if (DEBUG_PREVIOUS_TEXT) checkConsistencyForDebug();
         if (DebugFlags.DEBUG_ENABLED)
@@ -396,8 +397,9 @@ public final class RichInputConnection implements PrivateCommandPerformer {
                     }
                 }
             }
-            mIC.commitText(mTempObjectForCommitText, newCursorPosition);
+            return mIC.commitText(mTempObjectForCommitText, newCursorPosition);
         }
+        return false;
     }
 
     @Nullable
@@ -748,7 +750,7 @@ public final class RichInputConnection implements PrivateCommandPerformer {
                 // Note that the check may also fail because the text field is not yet updated, so we don't want to check everything!
                 final CharSequence lastChar = mIC.getTextBeforeCursor(1, 0);
                 if (lastChar == null || lastChar.length() == 0 || text.charAt(text.length() - 1) != lastChar.charAt(0)) {
-                    Log.w(TAG, "did set " + text + ", but got " + mIC.getTextBeforeCursor(text.length(), 0) + " as last character");
+                    Log.w(TAG, "did set text of length " + text.length() + ", but it is not before the cursor"); // never log the text
                     return false;
                 }
             }

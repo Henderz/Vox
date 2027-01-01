@@ -1,6 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- dictation pad, states -->
+    <string name="dictation_getting_ready">Listening, getting ready</string>
+    <string name="dictation_listening">Listening</string>
+    <string name="dictation_listening_hot">Listening. Phone is hot, text appears later</string>
+    <string name="dictation_finishing">Finishing</string>
+    <string name="dictation_inserting">Inserting…</string>
+    <string name="dictation_paused">Paused</string>
+    <string name="dictation_load_failed">Could not load the speech model. Your recording is kept.</string>
+    <string name="dictation_load_failed_memory">Not enough memory for the speech model. Your recording is kept.</string>
+    <string name="dictation_not_inserted">Not inserted, the text is still here</string>
+    <string name="dictation_stopped_silence">Stopped: no speech for a while</string>
+    <string name="dictation_stopped_call">Stopped: a call or other audio started</string>
+    <string name="dictation_stopped_muted">Stopped: the phone muted the microphone, check the quick settings</string>
+    <string name="dictation_stopped_busy">Stopped: the microphone is used by another app or not available</string>
+    <string name="dictation_stopped_hot">Stopped: the phone is too hot</string>
+    <string name="dictation_stopped_memory">Stopped: the phone needs memory</string>
+    <string name="dictation_stopped_left">Stopped: you left the text field</string>
+    <string name="dictation_stopped_slow">Stopped: the phone can\'t keep up. Your recording is kept.</string>
+    <string name="dictation_stopped_not_ready">Stopped: getting ready takes too long. Your recording is kept.</string>
+    <!-- dictation pad, buttons -->
+    <string name="dictation_insert">Insert</string>
+    <string name="dictation_insert_close">Insert &amp; close</string>
+    <string name="dictation_close">Close, keep the draft</string>
+    <string name="dictation_pause">Pause</string>
+    <string name="dictation_resume">Resume</string>
+    <string name="dictation_retry">Retry</string>
+    <string name="dictation_new_line">New line</string>
+    <string name="dictation_clear">Clear</string>
+    <string name="dictation_undo">Undo</string>
+    <string name="dictation_put_back">Put back</string>
+    <string name="dictation_delete_word">Delete word</string>
+    <string name="dictation_hint">Speak, the text appears here</string>
+    <!-- messages without pad -->
+    <string name="dictation_not_here">Dictation is not available in this field</string>
+    <string name="dictation_locked">Unlock the phone to dictate</string>
     <!-- settings -->
     <string name="voice_input_screen">Voice input</string>
     <string name="voice_input_screen_summary">Offline dictation: microphone and speech model</string>
@@ -22,6 +57,11 @@
     <string name="voice_input_import_error">Could not read %s</string>
     <string name="voice_input_delete">Delete speech model</string>
     <string name="voice_input_delete_confirm">Delete the speech model? Dictation will not work until you import it again.</string>
+    <string name="voice_input_faster">Faster, uses more memory</string>
+    <string name="voice_input_faster_summary">Android can\'t reclaim the memory of the model while it\'s loaded. Only for the December 2026 model.</string>
+    <string name="voice_input_measurements">Measurements</string>
+    <string name="voice_input_measurements_summary">Only numbers, kept until the keyboard is closed by Android. Tap to copy.</string>
+    <string name="voice_input_measurements_clear">Clear measurements</string>
     <string name="voice_input_licenses">Licenses of the dictation components</string>
     <string name="voice_input_licenses_summary">sherpa-onnx, ONNX Runtime, Silero VAD, Hex</string>
 </resources>
