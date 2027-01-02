@@ -353,10 +353,7 @@ class DefaultColors (
     private val spaceBarText: Int = keyHintText,
     private val gesture: Int = accent,
     private var keyboardBackground: Drawable? = null,
-    /** the shift key has the accent color itself, so its icon must not */
-    private val isShiftKeyAccent: Boolean = false,
 ) : Colors {
-    override val accentShiftedIcon get() = !isShiftKeyAccent && super.accentShiftedIcon
     private val navBar: Int
     /** brightened or darkened variant of [background], to be used if exact background color would be
      *  bad contrast, e.g. popup keys popup or no border space bar */

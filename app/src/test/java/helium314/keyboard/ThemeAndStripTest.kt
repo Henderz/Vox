@@ -15,7 +15,7 @@ import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.DefaultColors
-import helium314.keyboard.latin.common.GlossyColors
+import helium314.keyboard.latin.common.EffectColors
 import helium314.keyboard.latin.common.GlossyKeyDrawable
 import helium314.keyboard.latin.common.KeyStars
 import helium314.keyboard.latin.settings.Settings
@@ -71,7 +71,7 @@ class ThemeAndStripTest {
         val prefs = context.prefs()
         Settings.init(context)
         prefs.edit { putString(Settings.PREF_THEME_COLORS, KeyboardTheme.THEME_NEON_ORCHID); putString(Settings.PREF_THEME_COLORS_NIGHT, KeyboardTheme.THEME_NEON_ORCHID) }
-        assertIs<GlossyColors>(KeyboardTheme.getColorsForCurrentTheme(context))
+        assertIs<EffectColors>(KeyboardTheme.getColorsForCurrentTheme(context))
         assertTrue(KeyboardTheme.getColorsForCurrentTheme(context).hasKeyBorders)
         prefs.edit { putBoolean(Settings.PREF_GLOSSY_KEYS, false) }
         assertIs<DefaultColors>(KeyboardTheme.getColorsForCurrentTheme(context))
@@ -83,9 +83,9 @@ class ThemeAndStripTest {
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun textIsLegibleOnGlossyKeys() {
         Settings.init(context)
-        for (theme in KeyboardTheme.GLOSSY_THEMES) {
+        for (theme in KeyboardTheme.EFFECT_THEMES) {
             context.prefs().edit { putString(Settings.PREF_THEME_COLORS, theme); putString(Settings.PREF_THEME_COLORS_NIGHT, theme) }
-            val palette = (KeyboardTheme.getColorsForCurrentTheme(context) as GlossyColors).palette
+            val palette = (KeyboardTheme.getColorsForCurrentTheme(context) as EffectColors).palette
             for (look in GlossyKeyDrawable.Look.entries) for (state in listOf(intArrayOf(), intArrayOf(android.R.attr.state_pressed))) {
                 val drawable = GlossyKeyDrawable(palette).also { it.look = look; it.state = state; it.setBounds(0, 0, 100, 130) }
                 val bitmap = createBitmap(100, 130)

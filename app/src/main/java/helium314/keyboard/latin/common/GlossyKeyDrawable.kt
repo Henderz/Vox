@@ -25,7 +25,7 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
  * A keycap of colored glass with a bright rim, highlights and a soft glow around it. The glow is drawn outside of the bounds,
  * or if [isGlowInside] the key gets smaller, for views that can't draw outside.
  */
-class GlossyKeyDrawable(private val palette: GlossyPalette, private val isGlowInside: Boolean = false) : Drawable() {
+class GlossyKeyDrawable(private val palette: EffectPalette, private val isGlowInside: Boolean = false) : Drawable() {
     enum class Look(val isPill: Boolean, val isAccent: Boolean) {
         KEY(false, false), PILL(true, false), ACCENT(false, true), ACCENT_PILL(true, true);
 

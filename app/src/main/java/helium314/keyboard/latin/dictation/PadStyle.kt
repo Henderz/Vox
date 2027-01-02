@@ -12,7 +12,7 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toDrawable
 import helium314.keyboard.latin.common.ColorType
-import helium314.keyboard.latin.common.GlossyColors
+import helium314.keyboard.latin.common.EffectColors
 import helium314.keyboard.latin.common.GlossyKeyDrawable
 import helium314.keyboard.latin.common.StardustDrawable
 import helium314.keyboard.latin.settings.Settings
@@ -35,10 +35,12 @@ internal class PadStyle {
         .map { ColorUtils.setAlphaComponent(it, 255) }
         .let { all -> all.firstOrNull { ColorUtils.calculateContrast(it, mainButton) >= 4.5 } ?: all.first() }
 
-    private val glossyPalette = (colors as? GlossyColors)?.palette
+    private val effectColors = colors as? EffectColors
+    private val starsPalette = effectColors?.palette.takeIf { effectColors?.effects?.hasStars == true }
+    private val glossyPalette = effectColors?.palette.takeIf { effectColors?.effects?.isGlossy == true }
 
     fun background(view: View) {
-        view.background = glossyPalette?.let { StardustDrawable(it) } ?: background.toDrawable()
+        view.background = starsPalette?.let { StardustDrawable(it) } ?: background.toDrawable()
     }
 
     fun button(view: TextView) = button(view, button, text, false)

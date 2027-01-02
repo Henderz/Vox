@@ -35,7 +35,7 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.common.Constants;
-import helium314.keyboard.latin.common.GlossyColors;
+import helium314.keyboard.latin.common.EffectColors;
 import helium314.keyboard.latin.common.GlossyKeyDrawable;
 import helium314.keyboard.latin.common.KeyStars;
 import helium314.keyboard.latin.common.StringUtilsKt;
@@ -114,7 +114,8 @@ public class KeyboardView extends View {
     public KeyboardView(final Context context, final AttributeSet attrs, final int defStyle) {
         super(context, attrs, defStyle);
         mColors = Settings.getValues().mColors;
-        mKeyStars = mColors instanceof GlossyColors ? new KeyStars(((GlossyColors)mColors).getPalette()) : null;
+        final EffectColors effectColors = mColors instanceof EffectColors ? (EffectColors)mColors : null;
+        mKeyStars = effectColors != null && effectColors.getEffects().getHasStars() ? new KeyStars(effectColors.getPalette()) : null;
 
         final TypedArray keyboardViewAttr = context.obtainStyledAttributes(attrs,
                 R.styleable.KeyboardView, defStyle, R.style.KeyboardView);
@@ -135,7 +136,7 @@ public class KeyboardView extends View {
         mSpacebarIconWidthRatio = keyboardViewAttr.getFloat(
                 R.styleable.KeyboardView_spacebarIconWidthRatio, 1.0f);
         // the rim of glossy keys needs some space
-        mRimWidth = mKeyStars != null ? 3.5f * getResources().getDisplayMetrics().density : 0f;
+        mRimWidth = effectColors != null && effectColors.getEffects().isGlossy() ? 3.5f * getResources().getDisplayMetrics().density : 0f;
         mKeyHintLetterPadding = mRimWidth + keyboardViewAttr.getDimension(
                 R.styleable.KeyboardView_keyHintLetterPadding, 0.0f);
         mKeyPopupHintLetter = Settings.getValues().mShowsPopupHints
