@@ -727,7 +727,7 @@ New dictionary:
     <string name="style_name_Spooky" tools:keep="@string/style_name_Spooky">Spooky</string>
     <string name="icon_pack_description_Spooky" tools:keep="@string/icon_pack_description_Spooky">Pumpkins, bats and friendly ghosts</string>
     <string name="style_name_Seaside" tools:keep="@string/style_name_Seaside">Seaside</string>
-    <string name="icon_pack_description_Seaside" tools:keep="@string/icon_pack_description_Seaside">Waves, anchors and little boats</string>
+    <string name="icon_pack_description_Seaside" tools:keep="@string/icon_pack_description_Seaside">Waves, shells and a message in a bottle</string>
     <string name="style_name_Arcane" tools:keep="@string/style_name_Arcane">Arcane</string>
     <string name="icon_pack_description_Arcane" tools:keep="@string/icon_pack_description_Arcane">Spellbooks, potions and wands</string>
     <string name="style_name_Cafe" tools:keep="@string/style_name_Cafe">Café</string>
