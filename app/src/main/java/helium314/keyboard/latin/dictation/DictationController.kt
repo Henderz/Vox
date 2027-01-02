@@ -54,7 +54,7 @@ class DictationController internal constructor(
         { loadSherpaModels(ime.applicationContext, it) },
         { DictationSettings.cleansUp(ime) },
         { CleanupModelFile.store(ime).load(it.threads, SystemClock::elapsedRealtime) },
-        createLlmService(),
+        createLlmService(ime),
     )
 
     /** A draft that will be inserted when everything was transcribed. */

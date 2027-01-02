@@ -5,7 +5,7 @@ import android.os.Handler
 import android.os.Looper
 
 /**
- * Stands in for the real model in debug builds, and always says so. It understands these instructions:
+ * Stands in for the real model if it's turned on in the debug settings of a debug build, and always says so. It understands these instructions:
  * "test failure", "test too long", "test timeout" and "test offline", which also makes it unavailable for the next check.
  */
 internal class FakeLlm : LlmService {

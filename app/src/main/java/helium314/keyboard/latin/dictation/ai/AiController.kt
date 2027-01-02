@@ -357,6 +357,9 @@ internal class AiController(private val host: AiHost, private val service: LlmSe
         LlmState.NO_CONNECTION -> R.string.ai_no_connection
         LlmState.CERTIFICATE_PROBLEM -> R.string.ai_certificate
         LlmState.SERVER_ERROR -> R.string.ai_server_error
+        LlmState.BUSY -> R.string.ai_busy
+        LlmState.WRONG_KEY -> R.string.ai_wrong_key
+        LlmState.NO_VIA_LINK -> R.string.ai_no_via_link
     }
 
     companion object {

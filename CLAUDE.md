@@ -75,8 +75,9 @@ It uses the ONNX Runtime of sherpa-onnx through `dictation_cleanup.cpp`, so ther
 
 AI mode is in the `ai` package. It rewrites the draft with a language model on the user's own computer. It fills the keyboard's own
 window, so the app's text field stays connected. Vox itself never connects to anything: `LlmService` is the interface to the
-separate app Via Link (`com.via.link`, other repository), which is not connected yet. Debug builds use `FakeLlm`, in release builds
-the Enhance button is hidden. Before sending anything, the real one must check that Via Link is signed with the same key.
+separate app Via Link (`com.via.link`, other repository), and `ViaLinkLlm` uses its client library. The library checks that Via Link
+is signed with the same key before sending anything. It needs no permission. Its checksum is pinned like the one of sherpa-onnx.
+Enhance is hidden if Via Link isn't installed. `FakeLlm` is only for tests, and for debug builds if it's turned on in the debug settings.
 
 Timings and limits are in `DictationConfig` (recommended values) and `DictationOption` (what can be chosen in the settings).
 Don't change a recommended value without asking the owner.

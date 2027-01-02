@@ -17,6 +17,7 @@ public final class DebugSettings {
     public static final String PREF_EXPORT_DICTIONARY = "export_dictionary";
 
     public static final String PREF_SHOW_SUGGESTION_INFOS = "show_suggestion_infos";
+    public static final String PREF_FAKE_AI = "fake_ai";
     private DebugSettings() {
         // This class is not publicly instantiable.
     }

@@ -117,7 +117,7 @@ fun createAboutSettings(context: Context) = listOf(
             description = it.description,
             onClick = {
                 val assets = ctx.assets
-                val text = listOf("sherpa-onnx" to "sherpa-onnx", "ONNX Runtime" to "onnxruntime", "Silero VAD" to "silero-vad", "Hex" to "hex")
+                val text = listOf("sherpa-onnx" to "sherpa-onnx", "ONNX Runtime" to "onnxruntime", "Silero VAD" to "silero-vad", "Hex" to "hex", "Via Link" to "via-link")
                     .joinToString("\n\n\n") { (name, file) ->
                         name + "\n\n" + assets.open("licenses/$file.txt").use { stream -> stream.reader().readText() }.trim('\n')
                     }

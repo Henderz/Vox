@@ -69,10 +69,13 @@
     <string name="ai_empty_reply">The reply had no message in it</string>
     <string name="ai_checking">Checking the connection to your AI</string>
     <string name="ai_loading">The AI model is still loading</string>
-    <string name="ai_not_set_up">The connection to your AI is not set up</string>
+    <string name="ai_not_set_up">Set up your AI server in the Via Link app first</string>
     <string name="ai_no_connection">Can\'t reach your AI server</string>
     <string name="ai_certificate">The certificate of your AI server was not accepted</string>
     <string name="ai_server_error">Your AI server reported an error</string>
+    <string name="ai_busy">Your AI is busy. Try again in a moment.</string>
+    <string name="ai_wrong_key">This Via Link app is signed with another key, so nothing is sent to it</string>
+    <string name="ai_no_via_link">Via Link didn\'t respond. Open it once, then try again.</string>
     <!-- messages without pad -->
     <string name="dictation_not_here">Dictation is not available in this field</string>
     <string name="dictation_locked">Unlock the phone to dictate</string>

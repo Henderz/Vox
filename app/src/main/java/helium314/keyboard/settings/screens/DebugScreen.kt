@@ -56,6 +56,7 @@ fun DebugScreen(
         DebugSettings.PREF_FORCE_NON_DISTINCT_MULTITOUCH,
         DebugSettings.PREF_SLIDING_KEY_INPUT_PREVIEW,
         DebugSettings.PREF_EXPORT_DICTIONARY,
+        if (BuildConfig.DEBUG) DebugSettings.PREF_FAKE_AI else null,
     )
     SearchSettingsScreen(
         onClickBack = {
@@ -107,6 +108,9 @@ private fun createDebugSettings(context: Context) = listOf(
     },
     Setting(context, DebugSettings.PREF_SLIDING_KEY_INPUT_PREVIEW, R.string.sliding_key_input_preview, R.string.sliding_key_input_preview_summary) { def ->
         SwitchPreference(def, Defaults.PREF_SLIDING_KEY_INPUT_PREVIEW)
+    },
+    Setting(context, DebugSettings.PREF_FAKE_AI, R.string.prefs_fake_ai, R.string.prefs_fake_ai_summary) {
+        SwitchPreference(it, Defaults.PREF_FAKE_AI) { needsRestart = true }
     },
     Setting(context, DebugSettings.PREF_EXPORT_DICTIONARY, R.string.prefs_export_dynamic_dicts) { setting ->
         val ctx = LocalContext.current
