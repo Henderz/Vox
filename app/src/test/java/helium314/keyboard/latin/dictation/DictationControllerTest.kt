@@ -18,6 +18,7 @@ import helium314.keyboard.ShadowLocaleManagerCompat
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.dictation.ai.AiPrompt
 import helium314.keyboard.latin.dictation.ai.LlmMessage
 import helium314.keyboard.latin.dictation.ai.LlmRequest
 import helium314.keyboard.latin.dictation.ai.LlmResult
@@ -466,6 +467,19 @@ class DictationControllerTest {
         waitFor("text") { padText == "1" }
         assertEquals(View.GONE, view(R.id.dictation_enhance).visibility)
         assertEquals(0, llm.checks)
+    }
+
+    @Test fun changedPromptIsUsedForTheNextRequest() {
+        enhance()
+        click(R.id.ai_friendlier)
+        assertEquals(AiPrompt.DEFAULT, llm.requests.last().first.first().text)
+        llm.reply("Dear 1 2")
+        idle()
+        DictationSettings.saveAiPrompt(ime, "Only rhymes.")
+        click(R.id.ai_shorter)
+        assertEquals("Only rhymes.", llm.requests.last().first.first().text)
+        assertTrue("Make it shorter." in llm.lastRequest)
+        DictationSettings.saveAiPrompt(ime, null)
     }
 
     @Test fun versionsAreAddedAndInserted() {

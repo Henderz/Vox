@@ -2,6 +2,7 @@
 package helium314.keyboard.latin.dictation
 
 import androidx.core.content.edit
+import helium314.keyboard.latin.dictation.ai.AiPrompt
 import helium314.keyboard.latin.dictation.text.TextRules
 import helium314.keyboard.latin.dictation.text.VocabularyTerm
 import helium314.keyboard.latin.dictation.text.WordReplacement
@@ -86,5 +87,20 @@ class DictationSettingsTest {
         context.prefs().edit { putBoolean(DictationSettings.PREF_CLEAN_UP, false) }
         assertFalse(DictationSettings.cleansUp(context))
         dir.delete()
+    }
+
+    @Test fun aiPrompt() {
+        fun isStored() = context.protectedPrefs().all.keys.any { "prompt" in it }
+        assertEquals(AiPrompt.DEFAULT, DictationSettings.aiPrompt(context))
+        DictationSettings.saveAiPrompt(context, " Be short.\nAlways. ")
+        assertEquals("Be short.\nAlways.", DictationSettings.aiPrompt(context))
+        // nothing is stored for the default, so that it can be improved later
+        for (reset in listOf(null, "  ", AiPrompt.DEFAULT + "\n")) {
+            DictationSettings.saveAiPrompt(context, "x")
+            assertTrue(isStored())
+            DictationSettings.saveAiPrompt(context, reset)
+            assertFalse(isStored())
+            assertEquals(AiPrompt.DEFAULT, DictationSettings.aiPrompt(context))
+        }
     }
 }

@@ -145,6 +145,11 @@
     <string name="dictation_duration_minutes">%s min</string>
     <string name="dictation_category_setup">Setup</string>
     <string name="dictation_category_text">Text</string>
+    <string name="dictation_category_ai">AI mode</string>
+    <string name="ai_prompt">Prompt for your AI</string>
+    <string name="ai_prompt_default">Recommended. Tap to read or change it.</string>
+    <string name="ai_prompt_changed">Changed by you. Tap to edit or reset it.</string>
+    <string name="ai_prompt_explanation">Your AI gets this with every request. Vox always adds your message, the earlier versions and your instruction after it. Keep the rule to reply only with the message, or other text can end up in it.</string>
     <string name="dictation_category_timing">Timing</string>
     <string name="dictation_category_advanced">Advanced</string>
     <string name="dictation_category_model">Speech model</string>
