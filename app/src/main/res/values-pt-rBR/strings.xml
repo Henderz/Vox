@@ -250,7 +250,6 @@
     <string name="theme_colors_night">Cores (noite)</string>
     <string name="theme_navbar">Cor da barra de navegação</string>
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Claro</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo White</string>
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">Escuro</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">Mais escuro</string>
     <string name="theme_name_black" tools:keep="@string/theme_name_black">Preto</string>

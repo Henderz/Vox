@@ -20,8 +20,9 @@ import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Colors
 import helium314.keyboard.latin.common.DefaultColors
 import helium314.keyboard.latin.common.DynamicColors
-import helium314.keyboard.latin.common.GlossyColors
-import helium314.keyboard.latin.common.GlossyPalette
+import helium314.keyboard.latin.common.EffectColors
+import helium314.keyboard.latin.common.EffectPalette
+import helium314.keyboard.latin.common.KeyboardEffects
 import helium314.keyboard.latin.common.StardustDrawable
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
@@ -48,12 +49,10 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
     companion object {
         // old themes, now called styles
         const val STYLE_MATERIAL = "Material"
-        const val STYLE_HOLO = "Holo"
         const val STYLE_ROUNDED = "Rounded"
 
         // new themes that are just colors
         const val THEME_LIGHT = "light"
-        const val THEME_HOLO_WHITE = "holo_white"
         const val THEME_DARK = "dark"
         const val THEME_DARKER = "darker"
         const val THEME_BLACK = "black"
@@ -71,10 +70,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val THEME_PINK = "pink"
         const val THEME_SAND = "sand"
         const val THEME_VIOLETTE = "violette"
-        fun getAvailableDefaultColors(prefs: SharedPreferences, isNight: Boolean) = listOfNotNull(
+        fun getAvailableDefaultColors(isNight: Boolean) = listOfNotNull(
             if (!isNight) THEME_LIGHT else null, THEME_DARK,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) THEME_DYNAMIC else null,
-            if (prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) == STYLE_HOLO) THEME_HOLO_WHITE else null,
             THEME_DARKER,
             THEME_BLACK,
             THEME_NEON_ORCHID,
@@ -91,11 +89,24 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             if (!isNight) THEME_SAND else null,
             THEME_VIOLETTE
         )
-        val STYLES = arrayOf(STYLE_MATERIAL, STYLE_HOLO, STYLE_ROUNDED)
+        val STYLES = arrayOf(STYLE_MATERIAL, STYLE_ROUNDED)
+
+        const val ICONS_ARSENAL = "Arsenal"
+        const val ICONS_COQUETTE = "Coquette"
+        const val ICONS_SPOOKY = "Spooky"
+        const val ICONS_SEASIDE = "Seaside"
+        const val ICONS_ARCANE = "Arcane"
+        const val ICONS_CAFE = "Cafe"
+        const val ICONS_ARCADE = "Arcade"
+        const val ICONS_NOIR = "Noir"
+        const val ICONS_SUMIE = "SumiE"
+        const val ICONS_BLOOM = "InBloom"
+        val ICON_PACKS = arrayOf(ICONS_ARSENAL, ICONS_COQUETTE, ICONS_SPOOKY, ICONS_SEASIDE, ICONS_ARCANE, ICONS_CAFE, ICONS_ARCADE, ICONS_NOIR, ICONS_SUMIE, ICONS_BLOOM)
+        /** The icons of the styles can be used with another style too. The others are packs that don't have every icon. */
+        val ICON_STYLES = STYLES + ICON_PACKS
 
         // These should be aligned with Keyboard.themeId and Keyboard.Case.keyboardTheme
         // attributes' values in attrs.xml.
-        private const val THEME_ID_HOLO_BASE = 0
         private const val THEME_ID_LXX_BASE = 1
         private const val THEME_ID_LXX_BASE_BORDER = 2
         private const val THEME_ID_ROUNDED_BASE = 3
@@ -103,7 +114,6 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         private const val DEFAULT_THEME_ID = THEME_ID_LXX_BASE
 
         private val KEYBOARD_THEMES = arrayOf(
-            KeyboardTheme(THEME_ID_HOLO_BASE, R.style.KeyboardTheme_HoloBase),
             KeyboardTheme(THEME_ID_LXX_BASE, R.style.KeyboardTheme_LXX_Base),
             KeyboardTheme(THEME_ID_LXX_BASE_BORDER, R.style.KeyboardTheme_LXX_Base_Border),
             KeyboardTheme(THEME_ID_ROUNDED_BASE, R.style.KeyboardTheme_Rounded_Base),
@@ -126,14 +136,12 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         fun getKeyboardTheme(context: Context): KeyboardTheme {
             val prefs = context.prefs()
             val style = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)
-            val borders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
-                || isGlossy(currentThemeName(context), style!!, prefs)
+            val borders = hasKeyBorders(context)
             val matchingId = when (style) {
-                STYLE_HOLO -> THEME_ID_HOLO_BASE
                 STYLE_ROUNDED -> if (borders) THEME_ID_ROUNDED_BASE_BORDER else THEME_ID_ROUNDED_BASE
                 else -> if (borders) THEME_ID_LXX_BASE_BORDER else THEME_ID_LXX_BASE
             }
-            return KEYBOARD_THEMES.firstOrNull { it.themeId == matchingId } ?: KEYBOARD_THEMES[DEFAULT_THEME_ID]
+            return KEYBOARD_THEMES.firstOrNull { it.themeId == matchingId } ?: KEYBOARD_THEMES.first { it.themeId == DEFAULT_THEME_ID }
         }
 
         fun getThemeActionAndEmojiKeyLabelFlags(themeId: Int): Int {
@@ -148,34 +156,27 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         else
             context.prefs().getString(Settings.PREF_THEME_COLORS, Defaults.PREF_THEME_COLORS)!!
 
-        /** Themes that can have glossy keys and stars. These always have key borders. */
-        val GLOSSY_THEMES = listOf(THEME_NEON_ORCHID, THEME_VELVET_BERRY, THEME_COLD_STEEL)
+        /** Themes that have glossy keys and stars, unless the user chose something else. */
+        val EFFECT_THEMES = listOf(THEME_NEON_ORCHID, THEME_VELVET_BERRY, THEME_COLD_STEEL)
 
-        private fun isGlossy(themeName: String, themeStyle: String, prefs: SharedPreferences) = themeName in GLOSSY_THEMES
-            && themeStyle != STYLE_HOLO && prefs.getBoolean(Settings.PREF_GLOSSY_KEYS, Defaults.PREF_GLOSSY_KEYS)
+        /** Whether the effects are on for the current theme if the user never changed them. */
+        fun getDefaultForEffects(context: Context) = currentThemeName(context) in EFFECT_THEMES
 
-        /** [glow] is a lighter variant of the [accent] color. */
-        private fun darkThemeColors(
-            themeStyle: String, hasBorders: Boolean, isGlossy: Boolean, accent: String, background: String, keys: String,
-            functionalKeys: String, text: String, hintText: String, glow: String, backgroundImage: Drawable?
-        ): Colors {
-            val palette = GlossyPalette(accent.toColorInt(), glow.toColorInt(), background.toColorInt(), keys.toColorInt(), text.toColorInt())
-            val colors = DefaultColors(
-                themeStyle,
-                hasBorders || isGlossy,
-                palette.accent,
-                palette.background,
-                palette.key,
-                functionalKeys.toColorInt(),
-                palette.key,
-                palette.text,
-                hintText.toColorInt(),
-                gesture = palette.glow,
-                keyboardBackground = backgroundImage ?: if (isGlossy) StardustDrawable(palette) else null,
-                isShiftKeyAccent = isGlossy,
-            )
-            return if (isGlossy) GlossyColors(colors, palette, backgroundImage != null) else colors
+        private fun getEffects(context: Context): KeyboardEffects {
+            val prefs = context.prefs()
+            val default = getDefaultForEffects(context)
+            val effects = KeyboardEffects(prefs.getBoolean(Settings.PREF_GLOSSY_KEYS, default), prefs.getBoolean(Settings.PREF_STARS, default))
+            if (!effects.isAny) return effects
+            val style = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)!!
+            val colors = getThemeColors(currentThemeName(context), style, true, context, prefs, isNight(context), null)
+            return if (EffectPalette.isDark(colors)) effects else KeyboardEffects(false, false)
         }
+
+        fun hasKeyBorders(context: Context) = hasKeyBorders(context, getEffects(context))
+
+        /** Glossy keys always have borders. */
+        private fun hasKeyBorders(context: Context, effects: KeyboardEffects) =
+            context.prefs().getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS) || effects.isGlossy
 
         @JvmStatic
         fun getColorsForCurrentTheme(context: Context): Colors {
@@ -184,16 +185,25 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             val themeName = currentThemeName(context)
             val themeStyle = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)
 
-            return getThemeColors(themeName, themeStyle!!, context, prefs, isNight)
+            val effects = getEffects(context)
+            val hasBorders = hasKeyBorders(context, effects)
+            val ownBackground = Settings.readUserBackgroundImage(context, isNight)
+
+            val colors = getThemeColors(themeName, themeStyle!!, hasBorders, context, prefs, isNight, ownBackground)
+            if (!effects.isAny) return colors
+            val palette = EffectPalette.of(colors)
+            val base = if (!effects.hasStars || ownBackground != null) colors
+                else getThemeColors(themeName, themeStyle, hasBorders, context, prefs, isNight, StardustDrawable(palette))
+            return EffectColors(base, effects, palette, ownBackground != null)
         }
 
-        private fun getThemeColors(themeName: String, themeStyle: String, context: Context, prefs: SharedPreferences, isNight: Boolean): Colors {
-            val hasBorders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
-            val backgroundImage = Settings.readUserBackgroundImage(context, isNight)
+        /** Only the colors. What the keys and the background look like is decided by [KeyboardEffects]. */
+        private fun getThemeColors(themeName: String, themeStyle: String, hasBorders: Boolean, context: Context, prefs: SharedPreferences,
+                isNight: Boolean, backgroundImage: Drawable?): Colors {
             return when (themeName) {
                 THEME_DYNAMIC -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DynamicColors(context, themeStyle, hasBorders, backgroundImage)
-                    else getThemeColors(THEME_LIGHT, themeStyle, context, prefs, isNight)
+                    else getThemeColors(THEME_LIGHT, themeStyle, hasBorders, context, prefs, isNight, backgroundImage)
                 }
                 THEME_LIGHT -> DefaultColors(
                     themeStyle,
@@ -217,20 +227,6 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     "#364248".toColorInt(),
                     ContextCompat.getColor(context, R.color.key_text_color_lxx_dark),
                     ContextCompat.getColor(context, R.color.key_hint_letter_color_lxx_dark),
-                    keyboardBackground = backgroundImage
-                )
-                THEME_HOLO_WHITE -> DefaultColors(
-                    themeStyle,
-                    hasBorders,
-                    Color.WHITE,
-                    "#282828".toColorInt(),
-                    Color.WHITE, // drawable is transparent
-                    "#444444".toColorInt(), // should be 222222, but the key drawable is already grey
-                    Color.WHITE,
-                    Color.WHITE,
-                    "#282828".toColorInt(),
-                    Color.WHITE,
-                    "#80FFFFFF".toColorInt(),
                     keyboardBackground = backgroundImage
                 )
                 THEME_DARKER -> DefaultColors(
@@ -257,17 +253,44 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     ContextCompat.getColor(context, R.color.key_hint_letter_color_lxx_dark),
                     keyboardBackground = backgroundImage
                 )
-                THEME_NEON_ORCHID -> darkThemeColors( // charcoal violet with electric orchid
-                    themeStyle, hasBorders, isGlossy(themeName, themeStyle, prefs), accent = "#B91CE0", background = "#17121F", keys = "#332A45",
-                    functionalKeys = "#251E33", text = "#F5F2F8", hintText = "#B3A6C7", glow = "#D946F5", backgroundImage
+                THEME_NEON_ORCHID -> DefaultColors( // charcoal violet with electric orchid
+                    themeStyle,
+                    hasBorders,
+                    "#B91CE0".toColorInt(),
+                    "#17121F".toColorInt(),
+                    "#332A45".toColorInt(),
+                    "#251E33".toColorInt(),
+                    "#332A45".toColorInt(),
+                    "#F5F2F8".toColorInt(),
+                    "#B3A6C7".toColorInt(),
+                    gesture = "#D946F5".toColorInt(),
+                    keyboardBackground = backgroundImage
                 )
-                THEME_VELVET_BERRY -> darkThemeColors( // wine aubergine with hot magenta
-                    themeStyle, hasBorders, isGlossy(themeName, themeStyle, prefs), accent = "#E0116F", background = "#210C18", keys = "#451B34",
-                    functionalKeys = "#331427", text = "#FFEDF3", hintText = "#D3A3B8", glow = "#FF2A8D", backgroundImage
+                THEME_VELVET_BERRY -> DefaultColors( // wine aubergine with hot magenta
+                    themeStyle,
+                    hasBorders,
+                    "#E0116F".toColorInt(),
+                    "#210C18".toColorInt(),
+                    "#451B34".toColorInt(),
+                    "#331427".toColorInt(),
+                    "#451B34".toColorInt(),
+                    "#FFEDF3".toColorInt(),
+                    "#D3A3B8".toColorInt(),
+                    gesture = "#FF2A8D".toColorInt(),
+                    keyboardBackground = backgroundImage
                 )
-                THEME_COLD_STEEL -> darkThemeColors( // gunmetal and navy with cobalt
-                    themeStyle, hasBorders, isGlossy(themeName, themeStyle, prefs), accent = "#2563EB", background = "#12171D", keys = "#1F2E45",
-                    functionalKeys = "#18212D", text = "#EDF1F5", hintText = "#9AABBF", glow = "#3D8BFF", backgroundImage
+                THEME_COLD_STEEL -> DefaultColors( // gunmetal and navy with cobalt
+                    themeStyle,
+                    hasBorders,
+                    "#2563EB".toColorInt(),
+                    "#12171D".toColorInt(),
+                    "#1F2E45".toColorInt(),
+                    "#18212D".toColorInt(),
+                    "#1F2E45".toColorInt(),
+                    "#EDF1F5".toColorInt(),
+                    "#9AABBF".toColorInt(),
+                    gesture = "#3D8BFF".toColorInt(),
+                    keyboardBackground = backgroundImage
                 )
                 THEME_BLUE_GRAY -> DefaultColors(
                     themeStyle,

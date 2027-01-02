@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arsenal: bomb with a wick that is almost burnt down
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M3.70,12.40a5.7,5.7 0 1 1 11.4,0a5.7,5.7 0 1 1 -11.4,0zM5.8,12.6l1.4,0a2.5,2.5 0 0 1 2-2.5l-0.3-1.4a3.9,3.9 0 0 0 -3.1,3.9z"/>
+    <path android:fillColor="#FFF"
+        android:pathData="M19.84,1.76L18.05,4.86L21.58,5.48L18.21,6.70L20.51,9.44L17.15,8.21L17.15,11.80L15.36,8.69L13.06,11.44L13.69,7.91L10.16,8.54L12.91,6.24L9.80,4.45L13.39,4.45L12.16,1.09L14.90,3.39L16.12,0.02L16.74,3.55z"/>
+    <path android:strokeColor="#FFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M4.4,21.6H19.6"/>
+</vector>

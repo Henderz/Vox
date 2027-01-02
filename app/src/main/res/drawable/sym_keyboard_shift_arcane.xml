@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arcane: spellbook, barely open
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M19,14.4Q15.25,16.1 12.7,19.6L12.7,11.2Q15.25,7.7 19,6L19,14.4ZM5,14.4L5,6Q8.75,7.7 11.3,11.2L11.3,19.6Q8.75,16.1 5,14.4ZM19,17.35Q15.25,19.05 12,23.05Q8.75,19.05 5,17.35L5,15.55Q8.75,17.25 12,21.25Q15.25,17.25 19,15.55L19,17.35Z"/>
+</vector>

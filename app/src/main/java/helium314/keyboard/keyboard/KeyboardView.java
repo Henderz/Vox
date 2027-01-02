@@ -35,7 +35,7 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.common.Constants;
-import helium314.keyboard.latin.common.GlossyColors;
+import helium314.keyboard.latin.common.EffectColors;
 import helium314.keyboard.latin.common.GlossyKeyDrawable;
 import helium314.keyboard.latin.common.KeyStars;
 import helium314.keyboard.latin.common.StringUtilsKt;
@@ -105,6 +105,8 @@ public class KeyboardView extends View {
     /** Only for themes that have them. */
     @Nullable
     private final KeyStars mKeyStars;
+    @Nullable
+    private final EffectColors mEffectColors;
     private final float mRimWidth;
 
     public KeyboardView(final Context context, final AttributeSet attrs) {
@@ -114,7 +116,8 @@ public class KeyboardView extends View {
     public KeyboardView(final Context context, final AttributeSet attrs, final int defStyle) {
         super(context, attrs, defStyle);
         mColors = Settings.getValues().mColors;
-        mKeyStars = mColors instanceof GlossyColors ? new KeyStars(((GlossyColors)mColors).getPalette()) : null;
+        mEffectColors = mColors instanceof EffectColors ? (EffectColors)mColors : null;
+        mKeyStars = mEffectColors != null && mEffectColors.getEffects().getHasStars() ? new KeyStars(mEffectColors.getPalette()) : null;
 
         final TypedArray keyboardViewAttr = context.obtainStyledAttributes(attrs,
                 R.styleable.KeyboardView, defStyle, R.style.KeyboardView);
@@ -135,7 +138,7 @@ public class KeyboardView extends View {
         mSpacebarIconWidthRatio = keyboardViewAttr.getFloat(
                 R.styleable.KeyboardView_spacebarIconWidthRatio, 1.0f);
         // the rim of glossy keys needs some space
-        mRimWidth = mKeyStars != null ? 3.5f * getResources().getDisplayMetrics().density : 0f;
+        mRimWidth = mEffectColors != null && mEffectColors.getEffects().isGlossy() ? 3.5f * getResources().getDisplayMetrics().density : 0f;
         mKeyHintLetterPadding = mRimWidth + keyboardViewAttr.getDimension(
                 R.styleable.KeyboardView_keyHintLetterPadding, 0.0f);
         mKeyPopupHintLetter = Settings.getValues().mShowsPopupHints
@@ -449,11 +452,14 @@ public class KeyboardView extends View {
                 if (StringUtilsKt.isEmoji(label))
                     paint.setColor(key.selectTextColor(params) | 0xFF000000); // ignore alpha for emojis (though actually color isn't applied anyway and we could just set white)
                 else if (key.hasActionKeyBackground())
-                    paint.setColor(mColors.get(ColorType.ACTION_KEY_ICON));
+                    paint.setColor(getColorOnAccent(ColorType.ACTION_KEY_ICON) != null ? getColorOnAccent(ColorType.ACTION_KEY_ICON)
+                            : mColors.get(ColorType.ACTION_KEY_ICON));
                 else if (this instanceof EmojiPageKeyboardView)
                     paint.setColor(mColors.get(ColorType.EMOJI_KEY_TEXT));
                 else if (this instanceof PopupKeysKeyboardView)
                     paint.setColor(mColors.get(ColorType.POPUP_KEY_TEXT));
+                else if (GlossyKeyDrawable.Look.Companion.of(key).isAccent() && getColorOnAccent(ColorType.FUNCTIONAL_KEY_TEXT) != null)
+                    paint.setColor(getColorOnAccent(ColorType.FUNCTIONAL_KEY_TEXT)); // shift in symbols
                 else
                     paint.setColor(key.selectTextColor(params));
                 // Set a drop shadow for the text if the shadow radius is positive value.
@@ -655,7 +661,21 @@ public class KeyboardView extends View {
         freeOffscreenBuffer();
     }
 
+    /** Null if it's not a glossy key, or if its normal color is fine. */
+    @Nullable
+    private Integer getColorOnAccent(ColorType normal) {
+        return mEffectColors == null || isSmallPanel() ? null : mEffectColors.getColorOnAccent(normal);
+    }
+
     private void setKeyIconColor(Key key, Drawable icon, Keyboard keyboard) {
+        icon.clearColorFilter(); // some themes use a tint instead, and the icon could still have a filter of another theme
+        if (GlossyKeyDrawable.Look.Companion.of(key).isAccent()) {
+            final Integer color = getColorOnAccent(key.hasActionKeyBackground() ? ColorType.ACTION_KEY_ICON : ColorType.KEY_ICON);
+            if (color != null) {
+                icon.setColorFilter(color, PorterDuff.Mode.MULTIPLY);
+                return;
+            }
+        }
         if (key.hasActionKeyBackground()) {
             mColors.setColor(icon, ColorType.ACTION_KEY_ICON);
         } else if (key.isShift() && keyboard != null) {

@@ -4,6 +4,7 @@ package helium314.keyboard.latin.dictation
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import helium314.keyboard.latin.dictation.ai.AiPrompt
 import helium314.keyboard.latin.dictation.text.TextRules
 import helium314.keyboard.latin.dictation.text.VocabularyTerm
 import helium314.keyboard.latin.dictation.text.WordReplacement
@@ -23,6 +24,8 @@ internal object DictationSettings {
     const val PREF_CLEAN_UP = "dictation_clean_up"
     private const val PREF_REPLACEMENTS = "dictation_replacements"
     private const val PREF_VOCABULARY = "dictation_vocabulary"
+    private const val PREF_AI_PROMPT = "dictation_ai_prompt"
+    const val MAX_AI_PROMPT_LENGTH = 20_000
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -60,6 +63,16 @@ internal object DictationSettings {
 
     fun saveVocabulary(context: Context, list: List<VocabularyTerm>) =
         context.protectedPrefs().edit { putString(PREF_VOCABULARY, json.encodeToString(list)) }
+
+    /** Can contain something about the user too. */
+    fun aiPrompt(context: Context): String =
+        context.protectedPrefs().getString(PREF_AI_PROMPT, null)?.takeIf { it.isNotBlank() } ?: AiPrompt.DEFAULT
+
+    /** Null for the default. That one is not stored, so that changes in new versions are used. */
+    fun saveAiPrompt(context: Context, prompt: String?) = context.protectedPrefs().edit {
+        if (prompt.isNullOrBlank() || prompt.trim() == AiPrompt.DEFAULT) remove(PREF_AI_PROMPT)
+        else putString(PREF_AI_PROMPT, prompt.trim())
+    }
 
     private inline fun <reified T> read(prefs: SharedPreferences, key: String): List<T> =
         prefs.getString(key, null)?.let { runCatching { json.decodeFromString<List<T>>(it) }.getOrNull() }.orEmpty()

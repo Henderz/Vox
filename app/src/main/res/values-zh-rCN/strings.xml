@@ -216,7 +216,6 @@
     <string name="replace_dictionary">替换字典</string>
     <string name="remove_dictionary_message">确定要移除用户添加的字典“%s”？</string>
     <string name="add_dictionary">选择要添加的字典。可以下载 .dict 格式的字典 %s。</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">全息白</string>
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">深色</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">更暗</string>
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">动态配色</string>

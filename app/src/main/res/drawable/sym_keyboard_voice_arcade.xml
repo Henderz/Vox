@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arcade: pixel microphone
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M5,13.4L6.4,13.4L6.4,14.8L17.6,14.8L17.6,13.4L19,13.4L19,7.8L21.8,7.8L21.8,14.8L20.4,14.8L20.4,16.2L17.6,16.2L17.6,17.6L13.4,17.6L13.4,19L19,19L19,21.8L5,21.8L5,19L10.6,19L10.6,17.6L6.4,17.6L6.4,16.2L3.6,16.2L3.6,14.8L2.2,14.8L2.2,7.8L5,7.8L5,13.4ZM14.8,3.6L16.2,3.6L16.2,12L14.8,12L14.8,13.4L9.2,13.4L9.2,12L7.8,12L7.8,3.6L9.2,3.6L9.2,2.2L14.8,2.2L14.8,3.6Z"/>
+</vector>

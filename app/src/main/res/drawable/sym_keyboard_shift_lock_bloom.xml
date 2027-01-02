@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack In Bloom: lotus in full bloom
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M8,13.6C7.6,9.2 8.8,5.4 12,1.2C15.2,5.4 16.4,9.2 16,13.6C15.7,17 14.2,20 12,22.4C9.8,20 8.3,17 8,13.6ZM16.91,10.23C18.1,9.55 19.48,8.94 21.03,8.42C21.76,16.05 19.21,20.77 13.7,22.05Q16.59,18.39 16.99,13.89L16.99,13.89Q17.16,12.04 16.91,10.23ZM7.01,13.89Q7.41,18.39 10.3,22.05C4.79,20.77 2.24,16.05 2.97,8.42C4.52,8.94 5.9,9.55 7.09,10.23Q6.84,12.04 7.01,13.89ZM2.35,16.11Q3.99,21.79 9.93,23.13C5.94,24.15 2.69,21.87 0.52,16.48C1.15,16.32 1.76,16.2 2.35,16.11ZM14.07,23.13Q20.01,21.79 21.65,16.11C22.24,16.2 22.85,16.32 23.48,16.48C21.31,21.87 18.06,24.15 14.07,23.13Z"/>
+</vector>

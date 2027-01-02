@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Café: bent straw as an arrow
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M9,18.66Q9,19.04 8.74,19.3Q8.47,19.56 8.1,19.56Q7.81,19.56 7.58,19.4L2.24,15.64Q1.94,15.42 1.87,15.05Q1.81,14.69 2.03,14.38Q2.12,14.25 2.24,14.16L7.58,10.4Q7.89,10.19 8.25,10.25Q8.62,10.31 8.84,10.62Q9,10.85 9,11.14L9,13.2L13.9,13.2Q17.5,13.2 17.5,9.6L17.5,9.19L20.9,7.53L20.9,9.6Q20.9,16.6 13.9,16.6L9,16.6L9,18.66ZM17.63,3.25Q17.76,2.94 18,2.7Q18.24,2.46 18.55,2.33Q18.86,2.2 19.2,2.2Q19.54,2.2 19.85,2.33Q20.16,2.46 20.4,2.7Q20.64,2.94 20.77,3.25Q20.9,3.56 20.9,3.9L20.9,5.86L17.5,7.52L17.5,3.9Q17.5,3.56 17.63,3.25Z"/>
+</vector>

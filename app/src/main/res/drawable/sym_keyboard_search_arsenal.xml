@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arsenal: magnifying glass as rifle scope
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:strokeColor="#FFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M3.60,10.00a6.4,6.4 0 1 1 12.8,0a6.4,6.4 0 1 1 -12.8,0z"/>
+    <path android:strokeColor="#FFF" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M15.1,15.1L20.8,20.8"/>
+    <path android:strokeColor="#FFF" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M10,1.6V6.6M10,13.4V18.4M1.6,10H6.6M13.4,10H18.4"/>
+    <path android:fillColor="#FFF"
+        android:pathData="M8.80,10.00a1.2,1.2 0 1 1 2.4,0a1.2,1.2 0 1 1 -2.4,0z"/>
+</vector>

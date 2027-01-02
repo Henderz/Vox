@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arsenal: bomb with a lit wick
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M2.70,15.00a6.9,6.9 0 1 1 13.8,0a6.9,6.9 0 1 1 -13.8,0zM5.4,15.2l1.5,0a3,3 0 0 1 2.4-3l-0.3-1.5a4.5,4.5 0 0 0 -3.6,4.5z"/>
+    <path android:strokeColor="#FFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M13.1,8.5L16.0,11.4"/>
+    <path android:strokeColor="#FFF" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M15.4,9C16.4,7.4 17.3,7.9 18.3,6.8"/>
+    <path android:fillColor="#FFF"
+        android:pathData="M19.60,1.10L20.25,3.65L22.65,2.57L21.06,4.67L23.40,5.87L20.77,5.94L21.29,8.51L19.60,6.50L17.91,8.51L18.43,5.94L15.80,5.87L18.14,4.67L16.55,2.57L18.95,3.65z"/>
+</vector>

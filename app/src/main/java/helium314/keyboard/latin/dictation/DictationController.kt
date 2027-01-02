@@ -114,6 +114,7 @@ class DictationController internal constructor(
         override val context get() = ime
         override val keepAiSessionMs get() = config.keepAiSessionMs
         override val aiReplyTimeoutMs get() = config.aiReplyTimeoutMs
+        override val aiPrompt get() = DictationSettings.aiPrompt(ime)
         override fun newDraft() = this@DictationController.newDraft()
         override fun startListening() = if (engine.isRecording) engine.stop() else this@DictationController.startListening()
         override fun stopListening() {

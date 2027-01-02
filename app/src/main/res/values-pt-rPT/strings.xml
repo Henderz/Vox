@@ -211,7 +211,6 @@
     <string name="subtype_mns">Mansi</string>
     <string name="customize_currencies">Personalizar moedas</string>
     <string name="dictionary_file_wrong_script">Erro: escrita não compatível com este teclado</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Branco Holo</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">Mais escuro</string>
     <string name="theme_name_black" tools:keep="@string/theme_name_black">Preto</string>
     <string name="select_color_key_hint">Texto da dica da tecla</string>

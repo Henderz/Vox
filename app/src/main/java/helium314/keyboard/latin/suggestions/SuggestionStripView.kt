@@ -24,6 +24,7 @@ import android.view.View.OnLongClickListener
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
@@ -173,6 +174,11 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         voiceKey.layoutParams = LinearLayout.LayoutParams(toolbarKeyLayoutParams)
         setupKey(voiceKey, colors)
         (voiceKey.layoutParams as LinearLayout.LayoutParams).weight = 0f
+        // larger than the other icons, because it's important and always there
+        voiceKey.layoutParams.width = resources.getDimensionPixelSize(R.dimen.config_voice_key_width)
+        voiceKey.scaleType = ImageView.ScaleType.FIT_CENTER
+        val voicePadding = resources.getDimensionPixelSize(R.dimen.config_voice_key_padding)
+        voiceKey.setPadding(voicePadding, voicePadding, voicePadding, voicePadding)
         findViewById<ViewGroup>(R.id.suggestions_strip_wrapper).addView(voiceKey)
         toolbarContainer.doOnNextLayout {
             // set min with of the toolbar so the weight of the toolbar keys actually does something

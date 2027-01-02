@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arsenal: revolver cylinder
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M9.34,3.82L9.80,1.63L14.20,1.63L14.66,3.82L17.75,5.61L19.88,4.91L22.08,8.72L20.41,10.21L20.41,13.79L22.08,15.28L19.88,19.09L17.75,18.39L14.66,20.18L14.20,22.37L9.80,22.37L9.34,20.18L6.25,18.39L4.12,19.09L1.92,15.28L3.59,13.79L3.59,10.21L1.92,8.72L4.12,4.91L6.25,5.61zM10.70,12.00a1.3,1.3 0 1 0 2.6,0a1.3,1.3 0 1 0 -2.6,0zM15.35,12.00a1.75,1.75 0 1 0 3.5,0a1.75,1.75 0 1 0 -3.5,0zM12.80,16.42a1.75,1.75 0 1 0 3.5,0a1.75,1.75 0 1 0 -3.5,0zM7.70,16.42a1.75,1.75 0 1 0 3.5,0a1.75,1.75 0 1 0 -3.5,0zM5.15,12.00a1.75,1.75 0 1 0 3.5,0a1.75,1.75 0 1 0 -3.5,0zM7.70,7.58a1.75,1.75 0 1 0 3.5,0a1.75,1.75 0 1 0 -3.5,0zM12.80,7.58a1.75,1.75 0 1 0 3.5,0a1.75,1.75 0 1 0 -3.5,0z"/>
+</vector>

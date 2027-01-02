@@ -79,4 +79,13 @@ class AiSessionTest {
         for (text in listOf(session, session.versions[0], messages, LlmResult.Reply("one")).map { it.toString() })
             assertFalse("original text" in text || "one" in text, text)
     }
+
+    @Test fun onlyTheFirstMessageCanBeChanged() {
+        val normal = AiPrompt.messages(session, "do it")
+        val changed = AiPrompt.messages(session, "do it", prompt = "Write like a pirate.")
+        assertEquals(AiPrompt.DEFAULT, normal.first().text)
+        assertEquals("Write like a pirate.", changed.first().text)
+        assertEquals(listOf(LlmMessage.Role.SYSTEM, LlmMessage.Role.USER), changed.map { it.role })
+        assertEquals(normal.last().text, changed.last().text)
+    }
 }

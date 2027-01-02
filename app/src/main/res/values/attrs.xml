@@ -190,8 +190,7 @@
     <declare-styleable name="Keyboard">
         <attr name="themeId" format="enum">
             <!-- This should be aligned with
-                 {@link helium314.keyboard.keyboard.KeyboardTheme#THEME_ID_HOLO_BASE} etc. -->
-            <enum name="HoloBase" value="0" />
+                 {@link helium314.keyboard.keyboard.KeyboardTheme#THEME_ID_LXX_BASE} etc. -->
             <enum name="LXXBase" value="1" />
             <enum name="LXXBaseBorder" value="2" />
             <enum name="RoundedBase" value="3" />
@@ -342,9 +341,8 @@
     <declare-styleable name="Keyboard_Case">
         <attr name="keyboardLayoutSet" format="string" />
         <!-- This should be aligned with Keyboard.themeId and
-             {@link helium314.keyboard.keyboard.KeyboardTheme#THEME_ID_HOLO_BASE} etc. -->
+             {@link helium314.keyboard.keyboard.KeyboardTheme#THEME_ID_LXX_BASE} etc. -->
         <attr name="keyboardTheme" format="enum|string">
-            <enum name="HoloBase" value="0" />
             <enum name="LXXBase" value="1" />
             <enum name="LXXBaseBorder" value="2" />
             <enum name="RoundedBase" value="3" />

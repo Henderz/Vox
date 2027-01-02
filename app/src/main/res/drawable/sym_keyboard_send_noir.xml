@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Noir: sealed letter
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M23.6,4.2L20,19.8L4.8,19.8L8.4,4.2L23.6,4.2ZM13.99,13.62L22.21,6.92L21.19,5.68L14.21,11.38L9.51,5.79L8.29,6.81L13.99,13.62ZM1.4,9.6L1.9,7.4L6.2,7.4L5.7,9.6L1.4,9.6ZM14.6,16.2C14.6,15.32 13.88,14.6 13,14.6C12.12,14.6 11.4,15.32 11.4,16.2C11.4,17.08 12.12,17.8 13,17.8C13.88,17.8 14.6,17.08 14.6,16.2ZM4.4,15.4L1.4,15.4L1.9,13.2L4.9,13.2L4.4,15.4Z"/>
+</vector>

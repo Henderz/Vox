@@ -24,6 +24,7 @@ import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
+import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.settings.Settings
 import kotlin.math.log10
@@ -158,7 +159,7 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
         // setting the same text again would make accessibility services repeat it
         val stateText = context.getString(new.state)
         if (state.text.toString() != stateText) state.text = stateText
-        stateIcon.setImageResource(new.stateIcon)
+        stateIcon.setImageResource(KeyboardIconsSet.instance.fromIconPack(new.stateIcon))
         level.isVisible = new.isListening
         setLabel(pause, new.mainAction, if (new.mainAction == R.string.dictation_pause) R.drawable.ic_dictation_pause
             else R.drawable.sym_keyboard_voice_rounded)
@@ -234,7 +235,7 @@ internal fun setLabel(button: TextView, @StringRes label: Int, @DrawableRes icon
     val name = button.context.getString(label)
     button.contentDescription = name
     button.text = if (showLabel) name else ""
-    val drawable = ContextCompat.getDrawable(button.context, icon)?.mutate() ?: return
+    val drawable = ContextCompat.getDrawable(button.context, KeyboardIconsSet.instance.fromIconPack(icon))?.mutate() ?: return
     val size = (button.resources.displayMetrics.density * 20).toInt()
     drawable.setTint(button.currentTextColor)
     drawable.setBounds(0, 0, size, size)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arcade: pixel gear
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M14.8,5L17.6,5L17.6,2.2L21.8,2.2L21.8,6.4L19,6.4L19,9.2L23.2,9.2L23.2,14.8L19,14.8L19,17.6L21.8,17.6L21.8,21.8L17.6,21.8L17.6,19L14.8,19L14.8,23.2L9.2,23.2L9.2,19L6.4,19L6.4,21.8L2.2,21.8L2.2,17.6L5,17.6L5,14.8L0.8,14.8L0.8,9.2L5,9.2L5,6.4L2.2,6.4L2.2,2.2L6.4,2.2L6.4,5L9.2,5L9.2,0.8L14.8,0.8L14.8,5ZM9.2,14.8L14.8,14.8L14.8,9.2L9.2,9.2L9.2,14.8Z"/>
+</vector>

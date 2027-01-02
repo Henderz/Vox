@@ -230,7 +230,6 @@
     <string name="button_load_custom">Indlæs fil</string>
     <string name="customize_background_image_landscape">Indstil baggrundsbillede (liggende)</string>
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Dynamiske farver</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo-hvid</string>
     <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Afrundet</string>
     <string name="layout_functional_keys_tablet" tools:keep="@string/layout_functional_keys_tablet">Funktionelle taster (stor skærm)</string>
     <string name="layout_symbols_arabic" tools:keep="@string/layout_symbols_arabic">Symboler (arabisk)</string>

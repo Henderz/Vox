@@ -77,12 +77,24 @@ AI mode is in the `ai` package. It rewrites the draft with a language model on t
 window, so the app's text field stays connected. Vox itself never connects to anything: `LlmService` is the interface to the
 separate app Via Link (`com.via.link`, other repository), and `ViaLinkLlm` uses its client library. The library checks that Via Link
 is signed with the same key before sending anything. It needs no permission. Its checksum is pinned like the one of sherpa-onnx.
+The user can change the prompt (`DictationSettings.aiPrompt`), and `AiPrompt` always adds the messages and the instruction after it.
 Enhance is hidden if Via Link isn't installed. `FakeLlm` is only for tests, and for debug builds if it's turned on in the debug settings.
 
 Timings and limits are in `DictationConfig` (recommended values) and `DictationOption` (what can be chosen in the settings).
 Don't change a recommended value without asking the owner.
 
 Code ported from [Hex](https://github.com/anomalyco/hex) (MIT) needs a note with the original file, and its license stays in `assets/licenses`.
+
+## Appearance
+
+Colors, effects and icons are independent, and every combination must work:
+
+- Themes in `KeyboardTheme` are only colors. Never add an effect to a single theme.
+- `EffectColors` draws glossy keys and stars with the colors of any theme, and `EffectPalette` keeps them readable. Both have a switch that
+  follows the theme until the user changes it (`EFFECT_THEMES`). They are only for dark themes, the owner doesn't use light ones.
+- Icon packs are in `KeyboardIconsSet`. They don't need every icon, and custom icons are more important. Icons must be original artwork,
+  one color, and without `fillType` because of Android 5.
+- Settings of something that was removed are replaced in `upgradeAppearance`, which also runs after restoring a backup.
 
 ## Naming
 

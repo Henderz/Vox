@@ -24,7 +24,7 @@ import kotlin.math.hypot
 import kotlin.random.Random
 
 /** A dark sky with two faint clouds and very small stars. Always the same for the same size. */
-class StardustDrawable(private val palette: GlossyPalette) : Drawable() {
+class StardustDrawable(private val palette: EffectPalette) : Drawable() {
     private var bitmap: Bitmap? = null
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
@@ -79,7 +79,7 @@ class StardustDrawable(private val palette: GlossyPalette) : Drawable() {
 }
 
 /** Stars with four points in the free space around the keys of a keyboard. They are never behind or on a key. */
-class KeyStars(private val palette: GlossyPalette) {
+class KeyStars(private val palette: EffectPalette) {
     class Star(val x: Float, val y: Float, val radius: Float, val isGold: Boolean)
 
     private var keyboard: Keyboard? = null

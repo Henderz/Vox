@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Noir: match that is almost burnt down
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M8.14,3C9.91,4.21 10.47,5.6 10.56,7C12.98,5.14 15.3,3.18 15.4,0.3C15.86,3.93 23.3,5.97 23.3,11.55C23.3,15.64 19.3,18.06 13.91,18.06C8.51,18.06 4.7,15.64 4.7,11.18C4.7,7.83 7.4,6.16 8.14,3ZM14.65,8.02C13.91,10.34 10.37,10.99 10.37,13.04C10.37,14.81 11.95,15.74 14,15.74C15.95,15.74 17.53,14.9 17.72,13.23C17.88,12.02 17.06,11.17 16.22,10.29C15.56,9.61 14.89,8.91 14.65,8.02ZM3.06,20.12L5.48,16.26Q5.98,16.78 6.61,17.23Q7.42,17.81 8.38,18.22L6.03,21.98L3.06,20.12Z"/>
+</vector>

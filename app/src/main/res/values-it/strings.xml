@@ -275,7 +275,6 @@
     <string name="select_color_gesture">Traccia dell\'input gestuale</string>
     <string name="text_tap_languages">Tocca la lingua per impostazioni</string>
     <string name="save_log">Salva log</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo bianco</string>
     <string name="internal_dictionary_summary">Dizionario interno principale</string>
     <string name="add_new_dictionary_title">Aggiungi un dizionario da file</string>
     <string name="available_dictionary_experimental">%s (sperimentale)</string>

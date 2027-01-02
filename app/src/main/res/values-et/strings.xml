@@ -277,7 +277,6 @@
     <string name="layout_numpad_landscape" tools:keep="@string/layout_numpad_landscape">Numbriklahvistik (rõhtne)</string>
     <string name="layout_symbols_arabic" tools:keep="@string/layout_symbols_arabic">Sümbolid (araabia keele jaoks)</string>
     <string name="layout_symbols" tools:keep="@string/layout_symbols">Sümbolid</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Hologrammi valge</string>
     <string name="layout_numpad" tools:keep="@string/layout_numpad">Numbriklahvistik</string>
     <string name="layout_number" tools:keep="@string/layout_number">Numbrid</string>
     <string name="select_color_suggestion">Soovituste riba tekst</string>

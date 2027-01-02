@@ -463,7 +463,6 @@
     <string name="edit_layout">눌러서 레이아웃 원본 편집</string>
     <string name="layout_symbols_arabic" tools:keep="@string/layout_symbols_arabic">기호 (아랍)</string>
     <string name="user_dict_word_already_present">%s 사용자 사전에 이미 있는 단어입니다. 다른 단어를 입력하세요.</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo 하양</string>
     <string name="var_toolbar_direction">가변 도구 모음 방향</string>
     <string name="spell_check_suggestions">맞춤법 제안 표시</string>
     <string name="spell_check_suggestions_summary">빨간 밑줄이 있는 단어를 선택할 때 제안을 표시합니다. 앱을 기본 맞춤법 검사기로 설정해야 합니다.</string>

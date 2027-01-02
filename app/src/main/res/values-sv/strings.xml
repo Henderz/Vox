@@ -298,7 +298,6 @@
     <string name="dictionary_load_error">Fel vid inläsning av ordboksfil</string>
     <string name="user_dict_settings_add_weight_value">Vikt:</string>
     <string name="user_dict_word_already_present">Det här ordet finns redan i användarordboken %s. Skriv ett annat.</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo White</string>
     <string name="auto_user_color">Välj färg automatiskt</string>
     <string name="select_color_background">Tangentbordets bakgrund</string>
     <string name="select_color_key">Tangenttext</string>

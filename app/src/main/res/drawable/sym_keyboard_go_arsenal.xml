@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arsenal: rocket
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:pivotX="12" android:pivotY="12" android:rotation="45" android:scaleX="0.9" android:scaleY="0.9">
+        <path android:fillColor="#FFF"
+            android:pathData="M12,0.8C15.2,3.2 16.2,6.6 16.2,9.6V15.6H7.8V9.6C7.8,6.6 8.8,3.2 12,0.8zM10.10,8.40a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0zM6.6,11.4V17.6L3.4,19.4V15.2zM17.4,11.4V17.6L20.6,19.4V15.2zM9.4,17H14.6L12,23.2z"/>
+    </group>
+</vector>

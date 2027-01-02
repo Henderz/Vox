@@ -48,6 +48,12 @@
     <string name="settings_screen_advanced">Advanced</string>
     <!-- Settings screen title for keyboard theme settings -->
     <string name="settings_screen_theme">Theme</string>
+    <!-- Title of the settings for the shape and size of keys -->
+    <string name="settings_category_key_style">Key style</string>
+    <!-- Title of the settings for visual effects of the keyboard -->
+    <string name="settings_category_effects">Effects</string>
+    <!-- Title of the settings for icons on the keyboard -->
+    <string name="settings_category_icons">Icons</string>
     <!-- Settings category title for Preference/Input settings -->
     <string name="settings_category_input">Input</string>
     <!-- Settings category title for Preference/Additional keys settings -->
@@ -710,9 +716,30 @@ New dictionary:
     <!-- Option for choosing theme style -->
     <string name="theme_style">Style</string>
     <!-- Option for choosing icon style (same options as theme_style) -->
-    <string name="icon_style">Icon style</string>
+    <string name="icon_style">Icon pack</string>
     <!-- Style name for Rounded style -->
     <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Rounded</string>
+    <!-- Names of icon packs, each with a short description that is shown below the name -->
+    <string name="style_name_Arsenal" tools:keep="@string/style_name_Arsenal">Arsenal</string>
+    <string name="icon_pack_description_Arsenal" tools:keep="@string/icon_pack_description_Arsenal">Bombs, bullets and targets</string>
+    <string name="style_name_Coquette" tools:keep="@string/style_name_Coquette">Coquette</string>
+    <string name="icon_pack_description_Coquette" tools:keep="@string/icon_pack_description_Coquette">Bows, hearts and lace</string>
+    <string name="style_name_Spooky" tools:keep="@string/style_name_Spooky">Spooky</string>
+    <string name="icon_pack_description_Spooky" tools:keep="@string/icon_pack_description_Spooky">Pumpkins, bats and friendly ghosts</string>
+    <string name="style_name_Seaside" tools:keep="@string/style_name_Seaside">Seaside</string>
+    <string name="icon_pack_description_Seaside" tools:keep="@string/icon_pack_description_Seaside">Waves, shells and a message in a bottle</string>
+    <string name="style_name_Arcane" tools:keep="@string/style_name_Arcane">Arcane</string>
+    <string name="icon_pack_description_Arcane" tools:keep="@string/icon_pack_description_Arcane">Spellbooks, potions and wands</string>
+    <string name="style_name_Cafe" tools:keep="@string/style_name_Cafe">Café</string>
+    <string name="icon_pack_description_Cafe" tools:keep="@string/icon_pack_description_Cafe">Coffee, biscuits and rainy days</string>
+    <string name="style_name_Arcade" tools:keep="@string/style_name_Arcade">Arcade</string>
+    <string name="icon_pack_description_Arcade" tools:keep="@string/icon_pack_description_Arcade">Chunky pixels from the 80s</string>
+    <string name="style_name_Noir" tools:keep="@string/style_name_Noir">Noir</string>
+    <string name="icon_pack_description_Noir" tools:keep="@string/icon_pack_description_Noir">A detective film in black and white</string>
+    <string name="style_name_SumiE" tools:keep="@string/style_name_SumiE">Sumi-e</string>
+    <string name="icon_pack_description_SumiE" tools:keep="@string/icon_pack_description_SumiE">Ink brush painting</string>
+    <string name="style_name_InBloom" tools:keep="@string/style_name_InBloom">In Bloom</string>
+    <string name="icon_pack_description_InBloom" tools:keep="@string/icon_pack_description_InBloom">Buds, leaves and flowers</string>
     <!-- Option for choosing colors -->
     <string name="theme_colors">Colors</string>
     <!-- Option for choosing colors for night mode -->
@@ -729,8 +756,6 @@ New dictionary:
     <string name="theme_navbar">Color navigation bar</string>
     <!-- Theme name for light theme -->
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Light</string>
-    <!-- Theme name for holo white theme -->
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo White</string>
     <!-- Theme name for dark theme (based on old no-border dark) -->
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">Dark</string>
     <!-- Theme name for darker theme (based on old border dark), todo: re-consider that stupid name -->
@@ -743,9 +768,12 @@ New dictionary:
     <string name="theme_name_velvet_berry" tools:keep="@string/theme_name_velvet_berry">Velvet Berry</string>
     <!-- Name of a dark color theme -->
     <string name="theme_name_cold_steel" tools:keep="@string/theme_name_cold_steel">Cold Steel</string>
-    <!-- Setting for some color themes: shiny keys with glowing edges, and stars around them -->
-    <string name="glossy_keys">Glossy keys and stars</string>
-    <string name="glossy_keys_summary">For Neon Orchid, Velvet Berry and Cold Steel. Not used with the Holo style.</string>
+    <!-- Setting that draws shiny keys with glowing edges -->
+    <string name="glossy_keys">Glossy keys</string>
+    <string name="glossy_keys_summary">Always has key borders. Only for dark themes.</string>
+    <!-- Setting that draws small stars and faint colored clouds behind the keys -->
+    <string name="stars">Stars and nebula</string>
+    <string name="stars_summary">Drawn around the keys. Only for dark themes.</string>
     <!-- Theme name for dynamic colors light theme -->
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Dynamic colors</string>
     <!-- Theme name for blue-gray theme -->

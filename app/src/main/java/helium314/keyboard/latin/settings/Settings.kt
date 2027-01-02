@@ -17,7 +17,7 @@ fun customIconNames(prefs: SharedPreferences) = runCatching {
 fun customIconIds(context: Context, prefs: SharedPreferences) = customIconNames(prefs)
     .mapNotNull { entry ->
         val id = runCatching { context.resources.getIdentifier(entry.value, "drawable", context.packageName) }.getOrNull()
-        id?.let { entry.key to it }
+        id?.takeIf { it != 0 }?.let { entry.key to it } // 0 if there is no such icon any more
     }
 
 /** Derive an index from a number of boolean [settingValues], used to access the matching default value in a defaults arraY */

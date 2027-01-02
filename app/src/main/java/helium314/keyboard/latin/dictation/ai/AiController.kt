@@ -18,6 +18,7 @@ internal interface AiHost {
     val context: Context
     val keepAiSessionMs: Long
     val aiReplyTimeoutMs: Long
+    val aiPrompt: String
     /** For an instruction. */
     fun newDraft(): DictationDraft
     fun startListening()
@@ -268,7 +269,7 @@ internal class AiController(private val host: AiHost, private val service: LlmSe
             host.update()
         }
         val timeout = host.aiReplyTimeoutMs
-        request.running = service.send(AiPrompt.messages(session, instruction, request.basedOn), timeout, ::onResult)
+        request.running = service.send(AiPrompt.messages(session, instruction, request.basedOn, host.aiPrompt), timeout, ::onResult)
         // never wait forever, even if the other app doesn't answer at all
         main.postDelayed({
             if (this.request === request) {

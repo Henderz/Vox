@@ -200,7 +200,6 @@
     <string name="day_or_night_day">יום</string>
     <string name="layout_number" tools:keep="@string/layout_number">מספרים</string>
     <string name="layout_numpad" tools:keep="@string/layout_numpad">מקלדת מספרים</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">לבן שלם Holo</string>
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">כהה</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">כהה יותר</string>
     <string name="split_spacer_scale">מרחק הפיצול</string>

@@ -3,6 +3,7 @@ package helium314.keyboard.keyboard.internal
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.drawable.Drawable
+import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.latin.R
@@ -18,15 +19,19 @@ class KeyboardIconsSet private constructor() {
     var iconIds = emptyMap<String, Int>()
         private set
     private val iconsByName = HashMap<String, Drawable>(80)
+    /** Only what the selected icon pack has, empty if it's an icon style. */
+    private var packIds = emptyMap<String, Int>()
 
     fun loadIcons(context: Context) {
         val prefs = context.prefs()
         val iconStyle = prefs.getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(prefs))
-        val defaultIds = when (iconStyle) {
-            KeyboardTheme.STYLE_HOLO -> keyboardIconsHolo
+        packIds = iconPacks[iconStyle].orEmpty()
+        // what is not in the pack looks like the style of the keyboard
+        val baseStyle = if (iconStyle in iconPacks) Defaults.PREF_ICON_STYLE(prefs) else iconStyle
+        val defaultIds = when (baseStyle) {
             KeyboardTheme.STYLE_ROUNDED -> keyboardIconsRounded
             else -> keyboardIconsMaterial
-        }
+        } + packIds
         val overrideIds = customIconIds(context, prefs)
         val ids = if (overrideIds.isEmpty()) defaultIds else defaultIds + overrideIds
         if (!needsReload && ids == iconIds) return
@@ -52,6 +57,10 @@ class KeyboardIconsSet private constructor() {
     fun getNewDrawable(name: String?, context: Context): Drawable? = name?.lowercase(Locale.US)?.let { name ->
         (iconIds[name] ?: iconIds[alternativeNames[name]])?.let { ContextCompat.getDrawable(context, it)?.mutate() }
     }
+
+    /** For icons outside of the keyboard, which are only different with an icon pack. */
+    @DrawableRes
+    fun fromIconPack(@DrawableRes icon: Int): Int = packIds[usedElsewhere[icon]] ?: icon
 
     companion object {
         private val TAG = KeyboardIconsSet::class.simpleName
@@ -97,70 +106,6 @@ class KeyboardIconsSet private constructor() {
         )
 
         // todo: incognito and force incognito should not be the same? or not the same as toolbar key?
-        private val keyboardIconsHolo by lazy { hashMapOf(
-            NAME_SHIFT_KEY to                   R.drawable.sym_keyboard_shift_holo,
-            NAME_SHIFT_KEY_SHIFTED to           R.drawable.sym_keyboard_shifted_holo,
-            NAME_SHIFT_KEY_LOCKED to            R.drawable.sym_keyboard_shift_lock_holo,
-            NAME_DELETE_KEY to                  R.drawable.sym_keyboard_delete_holo,
-//            NAME_SPACE_KEY to                   null,
-            NAME_ENTER_KEY to                   R.drawable.sym_keyboard_return_holo,
-//            NAME_GO_KEY to                      null,
-            NAME_SEARCH_KEY to                  R.drawable.sym_keyboard_search_holo,
-//            NAME_SEND_KEY to                    null,
-//            NAME_DONE_KEY to                    null,
-//            NAME_NEXT_KEY to                    null,
-//            NAME_PREVIOUS_KEY to                null,
-            NAME_TAB_KEY to                     R.drawable.sym_keyboard_tab_holo,
-            NAME_SPACE_KEY_FOR_NUMBER_LAYOUT to R.drawable.sym_keyboard_space_holo,
-            NAME_SHORTCUT_KEY_DISABLED to       R.drawable.sym_keyboard_voice_off_holo,
-            NAME_LANGUAGE_SWITCH_KEY to         R.drawable.sym_keyboard_language_switch,
-            NAME_ZWNJ_KEY to                    R.drawable.sym_keyboard_zwnj_holo,
-            NAME_ZWJ_KEY to                     R.drawable.sym_keyboard_zwj_holo,
-            NAME_STOP_ONEHANDED_KEY to          R.drawable.sym_keyboard_stop_onehanded_holo,
-            NAME_SWITCH_ONEHANDED_KEY to        R.drawable.ic_arrow_left,
-            NAME_RESIZE_ONEHANDED_KEY to        R.drawable.ic_arrow_horizontal,
-            NAME_TOOLBAR_KEY to                 R.drawable.ic_arrow_right,
-            NAME_BIN to                         R.drawable.ic_bin,
-        ).apply {
-            ToolbarKey.entries.forEach {
-                put(it.name.lowercase(Locale.US), when (it) {
-                    ToolbarKey.VOICE -> R.drawable.sym_keyboard_voice_holo
-                    ToolbarKey.CLIPBOARD -> R.drawable.sym_keyboard_clipboard_holo
-                    ToolbarKey.NUMPAD -> R.drawable.sym_keyboard_numpad_key_holo
-                    ToolbarKey.DPAD -> R.drawable.ic_dpad
-                    ToolbarKey.UNDO -> R.drawable.ic_undo
-                    ToolbarKey.REDO -> R.drawable.ic_redo
-                    ToolbarKey.SETTINGS -> R.drawable.sym_keyboard_settings_holo
-                    ToolbarKey.SELECT_ALL -> R.drawable.ic_select_all
-                    ToolbarKey.SELECT_WORD -> R.drawable.ic_select
-                    ToolbarKey.COPY -> R.drawable.sym_keyboard_copy
-                    ToolbarKey.CUT -> R.drawable.sym_keyboard_cut
-                    ToolbarKey.PASTE -> R.drawable.sym_keyboard_paste
-                    ToolbarKey.ONE_HANDED -> R.drawable.sym_keyboard_start_onehanded_holo
-                    ToolbarKey.FLOATING -> R.drawable.ic_drag_indicator
-                    ToolbarKey.INCOGNITO -> R.drawable.sym_keyboard_incognito_holo
-                    ToolbarKey.AUTOCORRECT -> R.drawable.ic_autocorrect
-                    ToolbarKey.CLEAR_CLIPBOARD -> R.drawable.sym_keyboard_clear_clipboard_holo
-                    ToolbarKey.CLOSE_HISTORY -> R.drawable.ic_close
-                    ToolbarKey.EMOJI -> R.drawable.sym_keyboard_smiley_holo
-                    ToolbarKey.LEFT -> R.drawable.ic_dpad_left
-                    ToolbarKey.RIGHT -> R.drawable.ic_dpad_right
-                    ToolbarKey.UP -> R.drawable.ic_dpad_up
-                    ToolbarKey.DOWN -> R.drawable.ic_dpad_down
-                    ToolbarKey.WORD_LEFT -> R.drawable.ic_word_left
-                    ToolbarKey.WORD_RIGHT -> R.drawable.ic_word_right
-                    ToolbarKey.PAGE_UP -> R.drawable.ic_page_up
-                    ToolbarKey.PAGE_DOWN -> R.drawable.ic_page_down
-                    ToolbarKey.FULL_LEFT -> R.drawable.ic_to_start
-                    ToolbarKey.FULL_RIGHT -> R.drawable.ic_to_end
-                    ToolbarKey.PAGE_START -> R.drawable.ic_page_start
-                    ToolbarKey.PAGE_END -> R.drawable.ic_page_end
-                    ToolbarKey.SPLIT -> R.drawable.ic_ime_switcher
-                    ToolbarKey.BACKGROUND_GATHERING -> R.drawable.ic_settings_gesture
-                })
-            }
-        } }
-
         private val keyboardIconsMaterial by lazy { hashMapOf(
             NAME_SHIFT_KEY to                   R.drawable.sym_keyboard_shift_lxx,
             NAME_SHIFT_KEY_SHIFTED to           R.drawable.sym_keyboard_shifted_lxx,
@@ -289,15 +234,109 @@ class KeyboardIconsSet private constructor() {
             }
         } }
 
+        private fun iconPack(shift: Int, shifted: Int, shiftLock: Int, send: Int, delete: Int, enter: Int, search: Int, go: Int, done: Int,
+                voice: Int, voiceOff: Int, clipboard: Int, settings: Int, emoji: Int) = mapOf(
+            NAME_SHIFT_KEY to shift,
+            NAME_SHIFT_KEY_SHIFTED to shifted,
+            NAME_SHIFT_KEY_LOCKED to shiftLock,
+            NAME_SEND_KEY to send,
+            NAME_DELETE_KEY to delete,
+            NAME_ENTER_KEY to enter,
+            NAME_SEARCH_KEY to search,
+            NAME_GO_KEY to go,
+            NAME_DONE_KEY to done,
+            ToolbarKey.VOICE.name.lowercase(Locale.US) to voice,
+            NAME_SHORTCUT_KEY_DISABLED to voiceOff,
+            ToolbarKey.CLIPBOARD.name.lowercase(Locale.US) to clipboard,
+            ToolbarKey.SETTINGS.name.lowercase(Locale.US) to settings,
+            ToolbarKey.EMOJI.name.lowercase(Locale.US) to emoji,
+        )
+
+        /**
+         * To add a pack, put its icons here and its name into [KeyboardTheme.ICON_PACKS]. The name and the description for the settings are in
+         * strings.xml (style_name_ and icon_pack_description_). Packs don't need every icon of the keyboard.
+         */
+        private val iconPacks by lazy { mapOf(
+            KeyboardTheme.ICONS_ARSENAL to iconPack(
+                R.drawable.sym_keyboard_shift_arsenal, R.drawable.sym_keyboard_shifted_arsenal, R.drawable.sym_keyboard_shift_lock_arsenal,
+                R.drawable.sym_keyboard_send_arsenal, R.drawable.sym_keyboard_delete_arsenal, R.drawable.sym_keyboard_return_arsenal,
+                R.drawable.sym_keyboard_search_arsenal, R.drawable.sym_keyboard_go_arsenal, R.drawable.sym_keyboard_done_arsenal,
+                R.drawable.sym_keyboard_voice_arsenal, R.drawable.sym_keyboard_voice_off_arsenal, R.drawable.sym_keyboard_clipboard_arsenal,
+                R.drawable.sym_keyboard_settings_arsenal, R.drawable.sym_keyboard_smiley_arsenal),
+            KeyboardTheme.ICONS_COQUETTE to iconPack(
+                R.drawable.sym_keyboard_shift_coquette, R.drawable.sym_keyboard_shifted_coquette, R.drawable.sym_keyboard_shift_lock_coquette,
+                R.drawable.sym_keyboard_send_coquette, R.drawable.sym_keyboard_delete_coquette, R.drawable.sym_keyboard_return_coquette,
+                R.drawable.sym_keyboard_search_coquette, R.drawable.sym_keyboard_go_coquette, R.drawable.sym_keyboard_done_coquette,
+                R.drawable.sym_keyboard_voice_coquette, R.drawable.sym_keyboard_voice_off_coquette, R.drawable.sym_keyboard_clipboard_coquette,
+                R.drawable.sym_keyboard_settings_coquette, R.drawable.sym_keyboard_smiley_coquette),
+            KeyboardTheme.ICONS_SPOOKY to iconPack(
+                R.drawable.sym_keyboard_shift_spooky, R.drawable.sym_keyboard_shifted_spooky, R.drawable.sym_keyboard_shift_lock_spooky,
+                R.drawable.sym_keyboard_send_spooky, R.drawable.sym_keyboard_delete_spooky, R.drawable.sym_keyboard_return_spooky,
+                R.drawable.sym_keyboard_search_spooky, R.drawable.sym_keyboard_go_spooky, R.drawable.sym_keyboard_done_spooky,
+                R.drawable.sym_keyboard_voice_spooky, R.drawable.sym_keyboard_voice_off_spooky, R.drawable.sym_keyboard_clipboard_spooky,
+                R.drawable.sym_keyboard_settings_spooky, R.drawable.sym_keyboard_smiley_spooky),
+            KeyboardTheme.ICONS_SEASIDE to iconPack(
+                R.drawable.sym_keyboard_shift_seaside, R.drawable.sym_keyboard_shifted_seaside, R.drawable.sym_keyboard_shift_lock_seaside,
+                R.drawable.sym_keyboard_send_seaside, R.drawable.sym_keyboard_delete_seaside, R.drawable.sym_keyboard_return_seaside,
+                R.drawable.sym_keyboard_search_seaside, R.drawable.sym_keyboard_go_seaside, R.drawable.sym_keyboard_done_seaside,
+                R.drawable.sym_keyboard_voice_seaside, R.drawable.sym_keyboard_voice_off_seaside, R.drawable.sym_keyboard_clipboard_seaside,
+                R.drawable.sym_keyboard_settings_seaside, R.drawable.sym_keyboard_smiley_seaside),
+            KeyboardTheme.ICONS_ARCANE to iconPack(
+                R.drawable.sym_keyboard_shift_arcane, R.drawable.sym_keyboard_shifted_arcane, R.drawable.sym_keyboard_shift_lock_arcane,
+                R.drawable.sym_keyboard_send_arcane, R.drawable.sym_keyboard_delete_arcane, R.drawable.sym_keyboard_return_arcane,
+                R.drawable.sym_keyboard_search_arcane, R.drawable.sym_keyboard_go_arcane, R.drawable.sym_keyboard_done_arcane,
+                R.drawable.sym_keyboard_voice_arcane, R.drawable.sym_keyboard_voice_off_arcane, R.drawable.sym_keyboard_clipboard_arcane,
+                R.drawable.sym_keyboard_settings_arcane, R.drawable.sym_keyboard_smiley_arcane),
+            KeyboardTheme.ICONS_CAFE to iconPack(
+                R.drawable.sym_keyboard_shift_cafe, R.drawable.sym_keyboard_shifted_cafe, R.drawable.sym_keyboard_shift_lock_cafe,
+                R.drawable.sym_keyboard_send_cafe, R.drawable.sym_keyboard_delete_cafe, R.drawable.sym_keyboard_return_cafe,
+                R.drawable.sym_keyboard_search_cafe, R.drawable.sym_keyboard_go_cafe, R.drawable.sym_keyboard_done_cafe,
+                R.drawable.sym_keyboard_voice_cafe, R.drawable.sym_keyboard_voice_off_cafe, R.drawable.sym_keyboard_clipboard_cafe,
+                R.drawable.sym_keyboard_settings_cafe, R.drawable.sym_keyboard_smiley_cafe),
+            KeyboardTheme.ICONS_ARCADE to iconPack(
+                R.drawable.sym_keyboard_shift_arcade, R.drawable.sym_keyboard_shifted_arcade, R.drawable.sym_keyboard_shift_lock_arcade,
+                R.drawable.sym_keyboard_send_arcade, R.drawable.sym_keyboard_delete_arcade, R.drawable.sym_keyboard_return_arcade,
+                R.drawable.sym_keyboard_search_arcade, R.drawable.sym_keyboard_go_arcade, R.drawable.sym_keyboard_done_arcade,
+                R.drawable.sym_keyboard_voice_arcade, R.drawable.sym_keyboard_voice_off_arcade, R.drawable.sym_keyboard_clipboard_arcade,
+                R.drawable.sym_keyboard_settings_arcade, R.drawable.sym_keyboard_smiley_arcade),
+            KeyboardTheme.ICONS_NOIR to iconPack(
+                R.drawable.sym_keyboard_shift_noir, R.drawable.sym_keyboard_shifted_noir, R.drawable.sym_keyboard_shift_lock_noir,
+                R.drawable.sym_keyboard_send_noir, R.drawable.sym_keyboard_delete_noir, R.drawable.sym_keyboard_return_noir,
+                R.drawable.sym_keyboard_search_noir, R.drawable.sym_keyboard_go_noir, R.drawable.sym_keyboard_done_noir,
+                R.drawable.sym_keyboard_voice_noir, R.drawable.sym_keyboard_voice_off_noir, R.drawable.sym_keyboard_clipboard_noir,
+                R.drawable.sym_keyboard_settings_noir, R.drawable.sym_keyboard_smiley_noir),
+            KeyboardTheme.ICONS_SUMIE to iconPack(
+                R.drawable.sym_keyboard_shift_sumie, R.drawable.sym_keyboard_shifted_sumie, R.drawable.sym_keyboard_shift_lock_sumie,
+                R.drawable.sym_keyboard_send_sumie, R.drawable.sym_keyboard_delete_sumie, R.drawable.sym_keyboard_return_sumie,
+                R.drawable.sym_keyboard_search_sumie, R.drawable.sym_keyboard_go_sumie, R.drawable.sym_keyboard_done_sumie,
+                R.drawable.sym_keyboard_voice_sumie, R.drawable.sym_keyboard_voice_off_sumie, R.drawable.sym_keyboard_clipboard_sumie,
+                R.drawable.sym_keyboard_settings_sumie, R.drawable.sym_keyboard_smiley_sumie),
+            KeyboardTheme.ICONS_BLOOM to iconPack(
+                R.drawable.sym_keyboard_shift_bloom, R.drawable.sym_keyboard_shifted_bloom, R.drawable.sym_keyboard_shift_lock_bloom,
+                R.drawable.sym_keyboard_send_bloom, R.drawable.sym_keyboard_delete_bloom, R.drawable.sym_keyboard_return_bloom,
+                R.drawable.sym_keyboard_search_bloom, R.drawable.sym_keyboard_go_bloom, R.drawable.sym_keyboard_done_bloom,
+                R.drawable.sym_keyboard_voice_bloom, R.drawable.sym_keyboard_voice_off_bloom, R.drawable.sym_keyboard_clipboard_bloom,
+                R.drawable.sym_keyboard_settings_bloom, R.drawable.sym_keyboard_smiley_bloom),
+        ) }
+
+        /** Icons of the dictation pad and AI mode, and what they are called on the keyboard. */
+        private val usedElsewhere by lazy { mapOf(
+            R.drawable.sym_keyboard_voice_rounded to ToolbarKey.VOICE.name.lowercase(Locale.US),
+            R.drawable.sym_keyboard_send_rounded to  NAME_SEND_KEY,
+            R.drawable.ic_dictation_delete to        NAME_DELETE_KEY,
+            R.drawable.ic_dictation_new_line to      NAME_ENTER_KEY,
+        ) }
+
         fun getAllIcons(context: Context): Map<String, List<Int>> {
             // currently active style first
             val iconStyle = context.prefs().getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(context.prefs()))
             val iconsMap = keyboardIconsMaterial.entries.associateTo(HashMap()) { (name, id) ->
-                name to when (iconStyle) {
-                    KeyboardTheme.STYLE_HOLO -> listOfNotNull(keyboardIconsHolo[name], keyboardIconsRounded[name], id)
-                    KeyboardTheme.STYLE_ROUNDED -> listOfNotNull(keyboardIconsRounded[name], id, keyboardIconsHolo[name])
-                    else -> listOfNotNull(id, keyboardIconsRounded[name], keyboardIconsHolo[name])
+                val styles = when (iconStyle) {
+                    KeyboardTheme.STYLE_ROUNDED -> listOfNotNull(keyboardIconsRounded[name], id)
+                    else -> listOfNotNull(id, keyboardIconsRounded[name])
                 }
+                val packs = iconPacks.entries.sortedByDescending { it.key == iconStyle }.mapNotNull { it.value[name] }
+                name to if (iconStyle in iconPacks) packs + styles else styles + packs
             }
 
             // add legacy shift icons

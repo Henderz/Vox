@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Noir: radio microphone of the 1940s, crossed out
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M13,18.5L13,20.6L17,20.6L17,22.6L7,22.6L7,20.6L11,20.6L11,18.5L7.6,18.5L3.1,13.55L3.1,8.6L4.9,8.6L4.9,12.85L8.4,16.7L14.05,16.7L15.85,18.5L13,18.5ZM20.69,21.51L2.49,3.31L3.91,1.89L22.11,20.09L20.69,21.51ZM8.4,1.4L15.6,1.4L17.6,3.4L17.6,4.2L12,4.2L12,5.5L17.6,5.5L17.6,7.4L12,7.4L12,8.15L6.83,2.97L8.4,1.4ZM8.4,14.4L6.4,12.4L6.4,9.05L11.75,14.4L8.4,14.4ZM17.6,8.7L17.6,12.4L16.93,13.07L12.55,8.7L17.6,8.7ZM19.1,12.85L19.1,8.6L20.9,8.6L20.9,13.55L19.23,15.38L17.96,14.11L19.1,12.85Z"/>
+</vector>

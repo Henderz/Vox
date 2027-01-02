@@ -350,7 +350,6 @@
     <string name="day_night_mode_summary">Bus pritaikoma sistemos nustatymai</string>
     <string name="theme_navbar">Spalvų keitimo juosta</string>
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Šviesi</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo balta</string>
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">Tamsi</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">Tamsesnė</string>
     <string name="theme_name_black" tools:keep="@string/theme_name_black">Juoda</string>

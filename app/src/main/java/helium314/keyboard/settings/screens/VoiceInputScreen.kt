@@ -67,10 +67,12 @@ import helium314.keyboard.latin.dictation.ImportResult
 import helium314.keyboard.latin.dictation.ModelImporter
 import helium314.keyboard.latin.dictation.ModelPackage
 import helium314.keyboard.latin.dictation.SpeechModel
+import helium314.keyboard.latin.dictation.ai.AiPrompt
 import helium314.keyboard.latin.permissions.PermissionsUtil
 import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.dialogs.ConfirmationDialog
+import helium314.keyboard.settings.dialogs.TextInputDialog
 import helium314.keyboard.settings.preferences.Preference
 import helium314.keyboard.settings.preferences.SwitchPreference
 
@@ -100,6 +102,9 @@ fun VoiceInputScreen(onClickBack: () -> Unit) {
 
                 PreferenceCategory(stringResource(R.string.dictation_category_cleanup))
                 CleanupPreferences()
+
+                PreferenceCategory(stringResource(R.string.dictation_category_ai))
+                AiPromptPreference()
 
                 PreferenceCategory(stringResource(R.string.dictation_category_timing))
                 DictationOption.basic.forEach { OptionPreference(it) }
@@ -177,6 +182,34 @@ private fun TextRulePreferences() {
                 Modifier.padding(top = 8.dp)
             )
     }
+}
+
+@Composable
+private fun AiPromptPreference() {
+    val ctx = LocalContext.current
+    var prompt by remember { mutableStateOf(DictationSettings.aiPrompt(ctx)) }
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    fun save(new: String?) {
+        DictationSettings.saveAiPrompt(ctx, new)
+        prompt = DictationSettings.aiPrompt(ctx)
+    }
+    Preference(
+        name = stringResource(R.string.ai_prompt),
+        description = stringResource(if (prompt == AiPrompt.DEFAULT) R.string.ai_prompt_default else R.string.ai_prompt_changed),
+        onClick = { showDialog = true }
+    )
+    if (showDialog)
+        TextInputDialog(
+            onDismissRequest = { showDialog = false },
+            onConfirmed = { save(it) },
+            initialText = prompt,
+            singleLine = false,
+            title = { Text(stringResource(R.string.ai_prompt)) },
+            description = { Text(stringResource(R.string.ai_prompt_explanation)) },
+            neutralButtonText = if (prompt == AiPrompt.DEFAULT) null else stringResource(R.string.button_default),
+            onNeutral = { save(null) },
+            checkTextValid = { it.isNotBlank() && it.length <= DictationSettings.MAX_AI_PROMPT_LENGTH },
+        )
 }
 
 /** The cleanup model is optional, dictation works without it. */

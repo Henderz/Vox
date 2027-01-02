@@ -258,7 +258,6 @@
     <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Afgerond</string>
     <string name="theme_colors">Kleuren</string>
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Licht</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo Wit</string>
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">Donker</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">Donkerder</string>
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Dynamische kleuren</string>
