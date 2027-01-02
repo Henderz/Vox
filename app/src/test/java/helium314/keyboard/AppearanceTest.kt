@@ -69,9 +69,12 @@ class AppearanceTest {
             putString(Settings.PREF_THEME_COLORS, KeyboardTheme.THEME_OCEAN)
             putString(Settings.PREF_CUSTOM_ICON_NAMES, """{"bin":"ic_bin_rounded"}""")
         }
-        val before = prefs.all.toMap() - Settings.PREF_VERSION_CODE
+        // the app may still be starting in the background, which stores other things
+        fun appearance() = prefs.all.filterKeys { key -> listOf("theme", "icon", "effect", "glossy").any { it in key } }
+        val before = appearance()
+        assertEquals(3, before.size)
         checkVersionUpgrade(context)
-        assertEquals(before, prefs.all.toMap() - Settings.PREF_VERSION_CODE)
+        assertEquals(before, appearance())
         assertNull(prefs.getString(Settings.PREF_ICON_STYLE, null)) // still follows the style
     }
 
