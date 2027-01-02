@@ -35,6 +35,7 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.loadEmojiDefaultVers
 import helium314.keyboard.latin.CapsMode
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.dictation.DictationPadView
+import helium314.keyboard.latin.dictation.ai.AiView
 import helium314.keyboard.latin.dictation.SpeechModel
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodManager
@@ -86,6 +87,7 @@ class KeyboardSwitcher private constructor() {
     }
     private var emojiPalettes: EmojiPalettesView? = null
     private var dictationPad: DictationPadView? = null
+    private var aiMode: AiView? = null
 
     // created on init, i.e. only available when set as active input method
     private lateinit var latinIME: LatinIME
@@ -145,6 +147,7 @@ class KeyboardSwitcher private constructor() {
         emojiPalettes = null
         clipboardHistory = null
         dictationPad = null
+        aiMode = null
         inputView.wrapperView.keyboardActionListener = latinIME.mKeyboardActionListener
         inputView.keyboardView.setHardwareAcceleratedDrawingEnabled(isHardwareAcceleratedDrawingEnabled)
         inputView.keyboardView.setKeyboardActionListener(latinIME.mKeyboardActionListener)
@@ -153,6 +156,7 @@ class KeyboardSwitcher private constructor() {
         prefs.registerOnSharedPreferenceChangeListener(inputView.suggestionStripView)
         PointerTracker.switchTo(inputView.keyboardView)
         if (latinIME.dictation?.isPadOpen() == true) showDictationPad()
+        if (latinIME.dictation?.isAiModeOpen() == true) showAiMode()
         return inputView.root
     }
 
@@ -256,6 +260,10 @@ class KeyboardSwitcher private constructor() {
             outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION
             outInsets.touchableRegion.set(touchLeft, touchTop, touchRight, touchBottom)
         }
+        if (aiMode?.isShown == true) {
+            outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION
+            outInsets.touchableRegion.set(0, 0, inputView.root.width, inputHeight)
+        }
 
 
         // Has to be subtracted after calculating touchableRegion
@@ -306,7 +314,32 @@ class KeyboardSwitcher private constructor() {
         latinIME.dictation?.onPadShown(pad)
     }
 
+    /**
+     * AI mode covers the whole screen. This is still the window of the keyboard, which always has this size, so the app stays
+     * as it is and keeps its connection to the text field.
+     */
+    fun showAiMode() {
+        val inputView = inputView ?: return
+        val view = aiMode ?: inputView.aiModeStub.inflate() as AiView
+        aiMode = view
+        dictationPad?.isGone = true
+        view.isVisible = true
+        if (Settings.getValues().mIsFloatingKeyboard) FloatingKeyboardUtils.disableFloating(inputView.root)
+        latinIME.updateFullscreenMode()
+        latinIME.dictation?.onAiModeShown(view)
+    }
+
+    /** Shows the pad again if it's open. */
+    fun hideAiMode() {
+        if (aiMode?.isVisible != true) return
+        aiMode?.isGone = true
+        if (Settings.getValues().mIsFloatingKeyboard) inputView?.let { FloatingKeyboardUtils.setFloating(it.root) }
+        latinIME.updateFullscreenMode()
+        if (latinIME.dictation?.isPadOpen() == true) showDictationPad()
+    }
+
     fun hideDictationPad() {
+        hideAiMode()
         dictationPad?.isGone = true
         inputView?.root?.setCovered(false)
     }

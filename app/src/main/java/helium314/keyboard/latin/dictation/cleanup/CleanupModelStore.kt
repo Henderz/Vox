@@ -28,7 +28,7 @@ class CleanupModelStore(
         val config = CleanupConfig.parse(File(dir, CONFIG).readText())
         val tokenizer = File(dir, TOKENIZER).bufferedReader().use(Tokenizer::read)
         val tagger = if (config == null) null else OnnxTagger.load(File(dir, CONVERTED), threads)
-        if (tagger == null) null else CleanupModel(config!!, tokenizer, tagger, clock)
+        if (tagger == null) null else CleanupModel(config!!, tokenizer, tagger, clock).apply { warmUp() }
     } catch (_: IOException) {
         null
     } catch (_: IllegalStateException) { // tokenizer that is not supported

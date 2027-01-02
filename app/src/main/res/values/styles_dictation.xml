@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="DictationPadButton">
         <item name="android:layout_margin">3dp</item>
         <item name="android:paddingStart">8dp</item>
@@ -11,5 +11,15 @@
         <item name="android:textSize">14sp</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+    </style>
+
+    <!-- long labels get smaller instead of being cut off, from Android 8 on, which dictation needs anyway -->
+    <style name="DictationPadButton.Shrinking">
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:autoSizeTextType" tools:targetApi="o">uniform</item>
+        <item name="android:autoSizeMinTextSize" tools:targetApi="o">9sp</item>
+        <item name="android:autoSizeMaxTextSize" tools:targetApi="o">14sp</item>
+        <item name="android:autoSizeStepGranularity" tools:targetApi="o">0.5sp</item>
     </style>
 </resources>

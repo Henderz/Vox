@@ -30,6 +30,17 @@ allprojects {
             }
             filter { includeModule("com.k2fsa.sherpa.onnx", "sherpa-onnx") }
         }
+        // client library of the owner's app Via Link, pinned in the same way
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    url = uri("https://github.com/Henderz/Via/releases/download")
+                    patternLayout { artifact("client-v[revision]/[module]-[revision].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.via.link", "client") }
+        }
         maven { url = uri("https://jitpack.io") }
     }
 }

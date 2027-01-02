@@ -20,6 +20,9 @@ import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Colors
 import helium314.keyboard.latin.common.DefaultColors
 import helium314.keyboard.latin.common.DynamicColors
+import helium314.keyboard.latin.common.GlossyColors
+import helium314.keyboard.latin.common.GlossyPalette
+import helium314.keyboard.latin.common.StardustDrawable
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.ResourceUtils
@@ -54,6 +57,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val THEME_DARK = "dark"
         const val THEME_DARKER = "darker"
         const val THEME_BLACK = "black"
+        const val THEME_NEON_ORCHID = "neon_orchid"
+        const val THEME_VELVET_BERRY = "velvet_berry"
+        const val THEME_COLD_STEEL = "cold_steel"
         const val THEME_DYNAMIC = "dynamic"
         const val THEME_BLUE_GRAY = "blue_gray"
         const val THEME_BROWN = "brown"
@@ -71,6 +77,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             if (prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) == STYLE_HOLO) THEME_HOLO_WHITE else null,
             THEME_DARKER,
             THEME_BLACK,
+            THEME_NEON_ORCHID,
+            THEME_VELVET_BERRY,
+            THEME_COLD_STEEL,
             if (!isNight) THEME_BLUE_GRAY else null,
             if (!isNight) THEME_BROWN else null,
             THEME_CHOCOLATE,
@@ -118,6 +127,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             val prefs = context.prefs()
             val style = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)
             val borders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
+                || isGlossy(currentThemeName(context), style!!, prefs)
             val matchingId = when (style) {
                 STYLE_HOLO -> THEME_ID_HOLO_BASE
                 STYLE_ROUNDED -> if (borders) THEME_ID_ROUNDED_BASE_BORDER else THEME_ID_ROUNDED_BASE
@@ -130,18 +140,51 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             return if (themeId == THEME_ID_LXX_BASE || themeId == THEME_ID_ROUNDED_BASE) Key.LABEL_FLAGS_KEEP_BACKGROUND_ASPECT_RATIO else 0
         }
 
+        private fun isNight(context: Context) = SettingsActivity.forceNight ?: (ResourceUtils.isNight(context.resources)
+            && context.prefs().getBoolean(Settings.PREF_THEME_DAY_NIGHT, Defaults.PREF_THEME_DAY_NIGHT))
+
+        private fun currentThemeName(context: Context): String = SettingsActivity.forceTheme ?: if (isNight(context))
+            context.prefs().getString(Settings.PREF_THEME_COLORS_NIGHT, Defaults.PREF_THEME_COLORS_NIGHT)!!
+        else
+            context.prefs().getString(Settings.PREF_THEME_COLORS, Defaults.PREF_THEME_COLORS)!!
+
+        /** Themes that can have glossy keys and stars. These always have key borders. */
+        val GLOSSY_THEMES = listOf(THEME_NEON_ORCHID, THEME_VELVET_BERRY, THEME_COLD_STEEL)
+
+        private fun isGlossy(themeName: String, themeStyle: String, prefs: SharedPreferences) = themeName in GLOSSY_THEMES
+            && themeStyle != STYLE_HOLO && prefs.getBoolean(Settings.PREF_GLOSSY_KEYS, Defaults.PREF_GLOSSY_KEYS)
+
+        /** [glow] is a lighter variant of the [accent] color. */
+        private fun darkThemeColors(
+            themeStyle: String, hasBorders: Boolean, isGlossy: Boolean, accent: String, background: String, keys: String,
+            functionalKeys: String, text: String, hintText: String, glow: String, backgroundImage: Drawable?
+        ): Colors {
+            val palette = GlossyPalette(accent.toColorInt(), glow.toColorInt(), background.toColorInt(), keys.toColorInt(), text.toColorInt())
+            val colors = DefaultColors(
+                themeStyle,
+                hasBorders || isGlossy,
+                palette.accent,
+                palette.background,
+                palette.key,
+                functionalKeys.toColorInt(),
+                palette.key,
+                palette.text,
+                hintText.toColorInt(),
+                gesture = palette.glow,
+                keyboardBackground = backgroundImage ?: if (isGlossy) StardustDrawable(palette) else null,
+                isShiftKeyAccent = isGlossy,
+            )
+            return if (isGlossy) GlossyColors(colors, palette, backgroundImage != null) else colors
+        }
+
         @JvmStatic
         fun getColorsForCurrentTheme(context: Context): Colors {
             val prefs = context.prefs()
-            val isNight = SettingsActivity.forceNight
-                ?: (ResourceUtils.isNight(context.resources) && prefs.getBoolean(Settings.PREF_THEME_DAY_NIGHT, Defaults.PREF_THEME_DAY_NIGHT))
-            val themeName = SettingsActivity.forceTheme ?: if (isNight)
-                prefs.getString(Settings.PREF_THEME_COLORS_NIGHT, Defaults.PREF_THEME_COLORS_NIGHT)
-            else
-                prefs.getString(Settings.PREF_THEME_COLORS, Defaults.PREF_THEME_COLORS)
+            val isNight = isNight(context)
+            val themeName = currentThemeName(context)
             val themeStyle = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)
 
-            return getThemeColors(themeName!!, themeStyle!!, context, prefs, isNight)
+            return getThemeColors(themeName, themeStyle!!, context, prefs, isNight)
         }
 
         private fun getThemeColors(themeName: String, themeStyle: String, context: Context, prefs: SharedPreferences, isNight: Boolean): Colors {
@@ -213,6 +256,18 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     ContextCompat.getColor(context, R.color.key_text_color_lxx_dark),
                     ContextCompat.getColor(context, R.color.key_hint_letter_color_lxx_dark),
                     keyboardBackground = backgroundImage
+                )
+                THEME_NEON_ORCHID -> darkThemeColors( // charcoal violet with electric orchid
+                    themeStyle, hasBorders, isGlossy(themeName, themeStyle, prefs), accent = "#B91CE0", background = "#17121F", keys = "#332A45",
+                    functionalKeys = "#251E33", text = "#F5F2F8", hintText = "#B3A6C7", glow = "#D946F5", backgroundImage
+                )
+                THEME_VELVET_BERRY -> darkThemeColors( // wine aubergine with hot magenta
+                    themeStyle, hasBorders, isGlossy(themeName, themeStyle, prefs), accent = "#E0116F", background = "#210C18", keys = "#451B34",
+                    functionalKeys = "#331427", text = "#FFEDF3", hintText = "#D3A3B8", glow = "#FF2A8D", backgroundImage
+                )
+                THEME_COLD_STEEL -> darkThemeColors( // gunmetal and navy with cobalt
+                    themeStyle, hasBorders, isGlossy(themeName, themeStyle, prefs), accent = "#2563EB", background = "#12171D", keys = "#1F2E45",
+                    functionalKeys = "#18212D", text = "#EDF1F5", hintText = "#9AABBF", glow = "#3D8BFF", backgroundImage
                 )
                 THEME_BLUE_GRAY -> DefaultColors(
                     themeStyle,

@@ -222,6 +222,9 @@ dependencies {
     // offline speech recognition, downloaded from the GitHub release and pinned by checksum, see build.gradle.kts of the root project
     implementation("com.k2fsa.sherpa.onnx:sherpa-onnx:2.0.4@aar")
 
+    // lets AI mode use the separate app Via Link, needs no permission. Also pinned by checksum
+    implementation("com.via.link:client:1.0.0@aar")
+
     // test
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")

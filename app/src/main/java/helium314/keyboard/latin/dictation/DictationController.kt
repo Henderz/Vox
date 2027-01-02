@@ -23,6 +23,12 @@ import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.dictation.ai.AiController
+import helium314.keyboard.latin.dictation.ai.AiHost
+import helium314.keyboard.latin.dictation.ai.AiSession
+import helium314.keyboard.latin.dictation.ai.AiView
+import helium314.keyboard.latin.dictation.ai.LlmService
+import helium314.keyboard.latin.dictation.ai.createLlmService
 import helium314.keyboard.latin.dictation.cleanup.ProtectedWords
 import helium314.keyboard.latin.dictation.cleanup.TextCleaner
 import helium314.keyboard.latin.dictation.text.TextRules
@@ -40,6 +46,7 @@ class DictationController internal constructor(
     loadModels: (DictationConfig) -> SpeechTools,
     private val cleansUp: () -> Boolean = { false },
     loadCleaner: (DictationConfig) -> TextCleaner? = { null },
+    llmService: LlmService? = null,
 ) {
     constructor(ime: LatinIME) : this(
         ime,
@@ -47,6 +54,7 @@ class DictationController internal constructor(
         { loadSherpaModels(ime.applicationContext, it) },
         { DictationSettings.cleansUp(ime) },
         { CleanupModelFile.store(ime).load(it.threads, SystemClock::elapsedRealtime) },
+        createLlmService(ime),
     )
 
     /** A draft that will be inserted when everything was transcribed. */
@@ -57,8 +65,13 @@ class DictationController internal constructor(
         var isTranscribed = false
     }
 
-    /** What was cleared, or possibly inserted. */
-    private class Recoverable(val draft: DictationDraft, @StringRes val action: Int)
+    /** What was cleared, or possibly inserted. [aiSession] belongs to the same message. */
+    private class Recoverable(val draft: DictationDraft, @StringRes val action: Int, val aiSession: AiSession?)
+
+    /** Waiting for the rest of a draft. */
+    private class Finishing(val draft: DictationDraft, val done: () -> Unit) {
+        var isTranscribed = false
+    }
 
     private val main = Handler(Looper.getMainLooper())
     private val keyboardSwitcher get() = KeyboardSwitcher.getInstance()
@@ -77,36 +90,70 @@ class DictationController internal constructor(
         display()
     }
 
+    private var finishing: Finishing? = null
+
     private val field = DictationField()
     private var lastInsertAt = 0L
     private var lastInserted: Char? = null // in the current field
     private var pad: DictationPadView? = null
+    private var aiView: AiView? = null
     private val textSizeSteps = TextSizeSteps()
     private var isPadOpen = false
+    private var wasInAiMode = false
     private var notice: Int? = null // why dictation stopped, or what went wrong
     private var startWhenStopped = false
     private var displayPosted = false
 
     private val session = object : PrivateSession {
-        override val hasContent get() = !draft.isEmpty || pendingInsert != null || recoverable != null
+        override val hasContent get() = !draft.isEmpty || finishing != null || pendingInsert != null || recoverable != null
             || engine.isRecording || engine.hasWaitingAudio || engine.isFinishing
         override val keepAfterLeavingMs get() = config.keepDraftMs
         override fun erase() = eraseEverything()
     }
+    private val ai: AiController = AiController(object : AiHost {
+        override val context get() = ime
+        override val keepAiSessionMs get() = config.keepAiSessionMs
+        override val aiReplyTimeoutMs get() = config.aiReplyTimeoutMs
+        override fun newDraft() = this@DictationController.newDraft()
+        override fun startListening() = if (engine.isRecording) engine.stop() else this@DictationController.startListening()
+        override fun stopListening() {
+            startWhenStopped = false
+            finishing = null
+            engine.stop()
+        }
+        override fun finish(draft: DictationDraft, done: () -> Unit) = this@DictationController.finish(draft, done)
+        override fun deleteWord(draft: DictationDraft) {
+            draft.deleteWord()?.let { engine.discard(it) }
+        }
+        override fun showAiMode() = keyboardSwitcher.showAiMode()
+        override fun hideAiMode() {
+            aiView = null
+            keyboardSwitcher.hideAiMode()
+        }
+        override fun insertVersion() = this@DictationController.insertVersion()
+        override fun onButtonTouched(view: View) = padListener.onButtonTouched(view)
+        override fun update() = this@DictationController.update()
+    }, llmService)
     private val checkSessions = Runnable { guard.check() }
     private val guard: SessionGuard = SessionGuard(SystemClock::elapsedRealtime, { isLocked() }) {
         main.removeCallbacks(checkSessions)
         main.postDelayed(checkSessions, it)
-    }.apply { register(session) }
+    }.apply {
+        register(session)
+        register(ai)
+    }
 
     private val engine: DictationEngine = DictationEngine(ime, loadModels, loadCleaner, object : DictationEngine.Listener {
         override fun onEngineChanged() {
             // nothing would arrive until the user tries again, so the text must not wait for it
-            if (isLoadFailed) cancelPendingInsert()
+            if (isLoadFailed) {
+                cancelPendingInsert()
+                finishing?.let(::complete)
+            }
             update()
         }
         override fun onLevel(level: Float) {
-            if (isPadOpen) pad?.setLevel(level)
+            if (ai.isOpen) aiView?.setLevel(level) else if (isPadOpen) pad?.setLevel(level)
         }
         override fun onRecordingStopped(reason: StopReason?) {
             AudioAndHapticFeedbackManager.getInstance().vibrateForDictation(false) // the microphone is off, so this is not recorded
@@ -132,6 +179,8 @@ class DictationController internal constructor(
     private val tick = object : Runnable {
         override fun run() {
             updateScreenOn()
+            ai.checkRegularly()
+            if (ai.isWaiting) update() // displays the time
             if (isPadOpen) main.postDelayed(this, 500)
         }
     }
@@ -158,12 +207,14 @@ class DictationController internal constructor(
                 main.removeCallbacks(forgetRecoverable)
                 recoverable = null
                 draft.putInFront(previous.draft)
+                ai.restore(previous.aiSession)
+                if (previous.aiSession != null && previous.action == R.string.dictation_put_back) ai.show()
             } else if (!draft.isEmpty) {
                 val cleared = draft
                 cleared.close()
                 draft = newDraft()
                 engine.switchTo(draft)
-                keepRecoverable(cleared, R.string.dictation_undo)
+                keepRecoverable(cleared, R.string.dictation_undo, ai.takeSession())
                 textSizeSteps.reset()
             }
             notice = null
@@ -172,6 +223,17 @@ class DictationController internal constructor(
 
         override fun onAsHeard() {
             draft.showsOriginal = !draft.showsOriginal
+        }
+
+        override fun onEnhance() {
+            notice = ai.problem(hasDraft = !draft.isEmpty)
+            if (notice != null) return update()
+            val current = draft
+            finish(current) {
+                if (current === draft) ai.open(current.text())
+                if (!ai.isOpen) notice = R.string.ai_say_something // e.g. only fillers
+            }
+            update()
         }
 
         override fun onInsert(close: Boolean) = insert(close)
@@ -204,6 +266,7 @@ class DictationController internal constructor(
 
     private fun onImproved() {
         pendingInsert?.let { if (it.isTranscribed && !it.draft.isImproving) finishInsert(it) }
+        finishing?.let { if (it.isTranscribed && !it.draft.isImproving) complete(it) }
         update()
     }
 
@@ -218,12 +281,13 @@ class DictationController internal constructor(
         if (isPadOpen) return closePad()
         if (isPasswordField() || Settings.getInstance().readShowToolbarOnly() || ime.currentInputConnection == null)
             return keyboardSwitcher.showToast(ime.getString(R.string.dictation_not_here), true)
-        if (!guard.onReturned(session))
+        if (!guard.onReturned(session) || !guard.onReturned(ai))
             return keyboardSwitcher.showToast(ime.getString(R.string.dictation_locked), true)
         if (!PermissionsUtil.checkAllPermissionsGranted(ime, Manifest.permission.RECORD_AUDIO)
             || !isModelInstalled()
         ) {
             guard.onLeft(session)
+            guard.onLeft(ai)
             return ime.launchVoiceInputSettings()
         }
         ime.mInputLogic.finishTyping(Settings.getValues())
@@ -233,7 +297,9 @@ class DictationController internal constructor(
         isPadOpen = true
         notice = null
         keyboardSwitcher.showDictationPad()
-        startListening()
+        ai.onPadOpened()
+        // continue where the user left
+        if (ai.session != null && (wasInAiMode || draft.isEmpty)) ai.show() else startListening()
         main.removeCallbacks(tick)
         tick.run()
     }
@@ -248,12 +314,41 @@ class DictationController internal constructor(
 
     fun isPadOpen() = isPadOpen
 
+    fun onAiModeShown(view: AiView) {
+        aiView = view
+        view.init(ai)
+        display()
+    }
+
+    fun isAiModeOpen() = ai.isOpen
+
+    /** Stops the microphone, and calls [done] when everything said until now is in [draft]. */
+    private fun finish(draft: DictationDraft, done: () -> Unit) {
+        startWhenStopped = false
+        if (isLoadFailed) return done()
+        val new = Finishing(draft, done)
+        finishing = new
+        engine.switchTo(ai.instruction, afterStopping = true) {
+            new.isTranscribed = true
+            if (!draft.isImproving) complete(new) else main.postDelayed({ complete(new) }, MAX_WAIT_FOR_CLEANUP_MS)
+        }
+        engine.stop()
+    }
+
+    private fun complete(finished: Finishing) {
+        if (finishing !== finished) return
+        finishing = null
+        finished.done()
+        update()
+    }
+
     private fun startListening() {
+        if (finishing != null) return
         startWhenStopped = engine.isRecording // still stopping
         if (startWhenStopped) return
         notice = null
         val vibrationMs = AudioAndHapticFeedbackManager.getInstance().vibrateForDictation(true)
-        engine.start(draft, config.copy(cleanUp = useCleanup), vibrationMs)
+        engine.start(if (ai.isOpen) ai.instruction else draft, config.copy(cleanUp = useCleanup), vibrationMs)
         update()
     }
 
@@ -285,8 +380,11 @@ class DictationController internal constructor(
             else if (insert.field != field.number) InsertResult.FAILED
             else insertOnce(ImeTextTarget(ime), text, lastInserted)
         when (result) {
-            InsertResult.INSERTED -> insert.draft.erase()
-            InsertResult.UNCONFIRMED -> keepRecoverable(insert.draft, R.string.dictation_put_back)
+            InsertResult.INSERTED -> {
+                insert.draft.erase()
+                if (text.isNotEmpty()) ai.erase() // it was for this message
+            }
+            InsertResult.UNCONFIRMED -> keepRecoverable(insert.draft, R.string.dictation_put_back, ai.takeSession())
             InsertResult.FAILED -> {
                 draft.putInFront(insert.draft)
                 showNotInserted()
@@ -300,6 +398,21 @@ class DictationController internal constructor(
             textSizeSteps.reset()
             if (insert.close) return closePad()
         }
+        update()
+    }
+
+    private fun insertVersion() {
+        val text = ai.session?.viewedText ?: return
+        ai.stopWork()
+        if (insertOnce(ImeTextTarget(ime), text, lastInserted) == InsertResult.FAILED) return ai.showNotice(R.string.dictation_not_inserted)
+        lastInsertAt = SystemClock.elapsedRealtime()
+        lastInserted = text.last()
+        val old = draft
+        old.close()
+        draft = newDraft()
+        textSizeSteps.reset()
+        keepRecoverable(old, R.string.dictation_put_back, ai.takeSession())
+        notice = null
         update()
     }
 
@@ -320,9 +433,9 @@ class DictationController internal constructor(
         }, 4000)
     }
 
-    private fun keepRecoverable(draft: DictationDraft, @StringRes action: Int) {
+    private fun keepRecoverable(draft: DictationDraft, @StringRes action: Int, aiSession: AiSession?) {
         recoverable?.draft?.erase()
-        recoverable = Recoverable(draft, action)
+        recoverable = Recoverable(draft, action, aiSession)
         main.removeCallbacks(forgetRecoverable)
         main.postDelayed(forgetRecoverable, config.undoMs)
     }
@@ -331,12 +444,17 @@ class DictationController internal constructor(
     private fun closePad() {
         startWhenStopped = false
         engine.stop()
+        finishing = null
+        wasInAiMode = ai.isOpen
+        ai.onPadClosed()
         isPadOpen = false
         pad = null
+        aiView = null
         main.removeCallbacks(tick)
         updateScreenOn()
         keyboardSwitcher.hideDictationPad()
         guard.onLeft(session)
+        guard.onLeft(ai)
     }
 
     /** The text field or the keyboard goes away. */
@@ -351,6 +469,7 @@ class DictationController internal constructor(
         startWhenStopped = false
         engine.stop()
         engine.erase()
+        finishing = null
         pendingInsert?.draft?.erase()
         pendingInsert = null
         main.removeCallbacks(forgetRecoverable)
@@ -358,6 +477,7 @@ class DictationController internal constructor(
         recoverable = null
         draft.erase()
         draft = newDraft()
+        ai.onDraftErased()
         textSizeSteps.reset()
         notice = null
         if (isPadOpen) closePad()
@@ -389,6 +509,8 @@ class DictationController internal constructor(
         ime.unregisterReceiver(screenReceiver)
         DictationShared.unloadModel = null
         eraseEverything()
+        ai.erase()
+        ai.onPadClosed()
         engine.close()
         main.removeCallbacksAndMessages(null)
     }
@@ -422,6 +544,11 @@ class DictationController internal constructor(
             isFinishing -> R.string.dictation_finishing to R.drawable.ic_dictation_wait
             else -> R.string.dictation_paused to R.drawable.ic_dictation_pause
         }
+        if (ai.isOpen) {
+            val isIdle = state == R.string.dictation_paused
+            ai.content(isListening, finishing != null, if (isIdle) "" else ime.getString(state))?.let { aiView?.display(it) }
+            return
+        }
         val waiting = pendingInsert?.draft?.parts().orEmpty()
         val parts = draft.parts()
         pad.display(PadContent(
@@ -433,14 +560,16 @@ class DictationController internal constructor(
                 else if (isListening) R.string.dictation_pause
                 else R.string.dictation_resume,
             clearAction = recoverable?.action ?: R.string.dictation_clear,
-            canInsert = pendingInsert == null,
+            canInsert = pendingInsert == null && finishing == null,
             asHeard = if (draft.showsOriginal) true else if (draft.isImproved) false else null,
+            enhance = ai.enhanceButton(hasDraft = !draft.isEmpty),
         ))
     }
 
     private fun updateScreenOn(isFinishing: Boolean = engine.isFinishing) {
-        val keepOn = isPadOpen && keepsScreenOn(engine.isRecording, isFinishing,
-            SystemClock.elapsedRealtime() - engine.quietSince, config.pauseAfterSilenceMs)
+        val now = SystemClock.elapsedRealtime()
+        val keepOn = isPadOpen && if (ai.isOpen) isFinishing || ai.isWaiting || now - maxOf(ai.lastTouchAt, engine.quietSince) < MAX_QUIET_SCREEN_ON_MS
+            else keepsScreenOn(engine.isRecording, isFinishing, now - engine.quietSince, config.pauseAfterSilenceMs)
         val window = ime.window?.window ?: return
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

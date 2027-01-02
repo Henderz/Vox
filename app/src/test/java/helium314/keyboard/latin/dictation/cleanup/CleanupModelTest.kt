@@ -113,8 +113,25 @@ class CleanupModelTest {
 
     @Test fun tooSlow() {
         var time = 0L
-        assertEquals("hello", model(FakeTagger(258) { time += 350 }, clock = { time }).clean("hello", ProtectedWords()))
-        assertNull(model(FakeTagger(258) { time += 351 }, clock = { time }).clean("hello", ProtectedWords()))
+        assertEquals("hello", model(FakeTagger(258) { time += 1000 }, clock = { time }).clean("hello", ProtectedWords()))
+        assertNull(model(FakeTagger(258) { time += 1001 }, clock = { time }).clean("hello", ProtectedWords()))
+    }
+
+    @Test fun correctionAfterAPause() {
+        val runs = mutableListOf<IntArray>()
+        val model = model(FakeTagger(258, runs::add))
+        // nothing of the correction was deleted, so it's done again with the original sentences
+        assertEquals("hello. No wait, hello", model.clean("hello. No wait, hello", ProtectedWords()))
+        assertEquals(2, runs.size)
+        assertEquals("hello. hello", model.clean("hello. lo hello", ProtectedWords())) // no correction
+        assertEquals(3, runs.size)
+
+        assertEquals("on Tuesday, no wait, Wednesday.", model.joinCorrections("on Tuesday. No wait, Wednesday."))
+        assertEquals("on Tuesday, no, wait, Wednesday. Thanks.", model.joinCorrections("on Tuesday. No, wait. Wednesday. Thanks."))
+        assertEquals("Call Anna, no sorry, call Maria.", model.joinCorrections("Call Anna. No sorry, call Maria."))
+        for (text in listOf("I like this one. No wait, I don't.", "Hold it there. No, wait for me.", "He said no. Wait, no, he said yes.",
+            "We can go. No wait, the shop is closed on Sunday.", "Is it there? No, wait, here.", "on Tuesday.\nNo wait, Wednesday."))
+            assertEquals(text, model.joinCorrections(text))
     }
 
     @Test fun modelDoesNotWork() {

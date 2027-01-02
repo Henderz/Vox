@@ -20,6 +20,14 @@
         android:id="@+id/dictation_pad_stub"
         android:inflatedId="@+id/dictation_pad"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
         android:layout="@layout/dictation_pad" />
+    <!-- covers the whole screen -->
+    <ViewStub
+        android:id="@+id/ai_mode_stub"
+        android:inflatedId="@+id/ai_mode"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout="@layout/ai_mode" />
 </helium314.keyboard.latin.InputView>

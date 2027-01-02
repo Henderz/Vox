@@ -10,6 +10,8 @@
     <string name="prefs_show_debug_settings" translatable="false">Enable debug settings</string>
     <string name="prefs_debug_settings_enabled" translatable="false">Debug settings enabled. Find them in advanced settings.</string>
     <string name="prefs_debug_mode" translatable="false">Debug Mode</string>
+    <string name="prefs_fake_ai" translatable="false">Use test AI</string>
+    <string name="prefs_fake_ai_summary" translatable="false">Replies with made-up text instead of using Via Link</string>
     <string name="prefs_show_suggestion_infos" translatable="false">Show suggestion infos</string>
     <string name="prefs_force_non_distinct_multitouch" translatable="false">Force non-distinct multitouch</string>
     <!-- Option to enable sliding key input indicator. The user can see a rubber band-like effect during sliding key input. [CHAR LIMIT=30]-->

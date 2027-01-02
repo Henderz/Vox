@@ -3,6 +3,8 @@ package helium314.keyboard.latin.dictation
 
 import android.Manifest
 import android.app.KeyguardManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Looper
 import android.text.InputType
@@ -16,6 +18,11 @@ import helium314.keyboard.ShadowLocaleManagerCompat
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.dictation.ai.LlmMessage
+import helium314.keyboard.latin.dictation.ai.LlmRequest
+import helium314.keyboard.latin.dictation.ai.LlmResult
+import helium314.keyboard.latin.dictation.ai.LlmService
+import helium314.keyboard.latin.dictation.ai.LlmState
 import helium314.keyboard.latin.dictation.cleanup.ProtectedWords
 import helium314.keyboard.latin.dictation.cleanup.TextCleaner
 import org.junit.runner.RunWith
@@ -49,6 +56,7 @@ class DictationControllerTest {
     @Volatile private var loadAllowed = true
     @Volatile private var transcriptionAllowed = true
     private var cleansUp = false
+    private val llm = ScriptedLlm()
     @Volatile private var cleanupAllowed = true
 
     @BeforeTest fun setUp() {
@@ -77,7 +85,7 @@ class DictationControllerTest {
                 }
                 override fun close() { }
             }
-        })
+        }, llm)
         // the keyboard has none, because the test device is not supported
         LatinIME::class.java.getDeclaredField("mDictation").apply { isAccessible = true }.set(ime, controller)
         controller.onStartInput(editorInfo(), false)
@@ -122,6 +130,44 @@ class DictationControllerTest {
     /** a real microphone continues after the tap */
     private fun insert() { click(R.id.dictation_insert); speak(0, 300) }
     private fun string(id: Int) = ime.getString(id)
+
+    /** Answers when the test wants it. */
+    private class ScriptedLlm : LlmService {
+        override var isAvailable = false // most tests are without AI
+        var state = LlmState.READY
+        var checks = 0
+        var isReleased = false
+        val requests = mutableListOf<Pair<List<LlmMessage>, (LlmResult) -> Unit>>()
+        var cancelled = 0
+        override fun check(onResult: (LlmState) -> Unit) { checks++; onResult(state) }
+        var timeoutMs = 0L
+        override fun send(messages: List<LlmMessage>, timeoutMs: Long, onResult: (LlmResult) -> Unit): LlmRequest {
+            this.timeoutMs = timeoutMs
+            requests.add(messages to onResult)
+            return LlmRequest { cancelled++ }
+        }
+        override fun release() { isReleased = true }
+        fun reply(text: String) = requests.last().second(LlmResult.Reply(text))
+        val lastRequest get() = requests.last().first.last().text
+    }
+
+    private val aiView: View? get() = inputView.findViewById(R.id.ai_mode)
+    private val isAiVisible get() = aiView?.visibility == View.VISIBLE
+    private val version get() = view(R.id.ai_version).text.toString()
+    private val aiText get() = view(R.id.ai_text).text.toString()
+    private val aiStatus get() = if (view(R.id.ai_status).isShownInAi()) view(R.id.ai_status).text.toString() else ""
+    private fun View.isShownInAi() = (parent as View).visibility == View.VISIBLE
+    private fun version(number: Int, count: Int) = ime.getString(R.string.ai_version, number, count)
+
+    /** Dictates "1 2" and opens AI mode. */
+    private fun enhance() {
+        llm.isAvailable = true
+        open()
+        speak(1, 600); speak(2, 600)
+        waitFor("live text") { padText == "1 2" }
+        click(R.id.dictation_enhance)
+        waitFor("AI mode") { isAiVisible }
+    }
 
     private fun open() {
         controller.onMicrophoneKey()
@@ -412,6 +458,235 @@ class DictationControllerTest {
         assertEquals("", fieldText)
         open()
         waitFor("draft is kept") { padText == "1" }
+    }
+
+    @Test fun enhanceIsHiddenWithoutModel() {
+        open()
+        speak(1, 600)
+        waitFor("text") { padText == "1" }
+        assertEquals(View.GONE, view(R.id.dictation_enhance).visibility)
+        assertEquals(0, llm.checks)
+    }
+
+    @Test fun versionsAreAddedAndInserted() {
+        enhance()
+        assertEquals("1 2", aiText)
+        assertEquals(string(R.string.ai_original), version)
+        assertFalse(pad!!.visibility == View.VISIBLE)
+        assertEquals(0, llm.requests.size) // nothing is sent by opening it
+        click(R.id.ai_friendlier)
+        assertTrue("Make it friendlier." in llm.lastRequest)
+        assertEquals(ime.getString(R.string.ai_waiting, 0), aiStatus)
+        llm.reply("<think>hmm</think>\nDear 1 2")
+        idle()
+        assertEquals(version(1, 1), version)
+        assertEquals("Dear 1 2", aiText)
+
+        // a dictated instruction, based on the viewed version
+        click(R.id.ai_back)
+        assertEquals("1 2", aiText)
+        click(R.id.ai_mic)
+        speak(0, 200); speak(7, 600)
+        waitFor("instruction") { view(R.id.ai_instruction).text.toString() == "7" }
+        assertEquals(1, llm.requests.size)
+        click(R.id.ai_send)
+        waitFor("sent") { llm.requests.size == 2 }
+        assertTrue("Dear 1 2" in llm.lastRequest)
+        assertTrue("The user is viewing: original" in llm.lastRequest)
+        llm.reply("Second")
+        idle()
+        assertEquals(version(2, 2), version)
+        assertEquals("", view(R.id.ai_instruction).text.toString())
+        assertEquals("", fieldText)
+
+        click(R.id.ai_back)
+        assertEquals("Dear 1 2", aiText)
+        click(R.id.ai_insert)
+        waitFor("inserted") { fieldText == "Dear 1 2" }
+        assertFalse(isAiVisible)
+        assertEquals("", padText)
+        // everything can be brought back for a moment
+        assertEquals(string(R.string.dictation_put_back), view(R.id.dictation_clear).contentDescription)
+        click(R.id.dictation_clear)
+        assertTrue(isAiVisible)
+        assertEquals(version(1, 2), version)
+        click(R.id.ai_close)
+        assertEquals("1 2", padText)
+        click(R.id.dictation_clear)
+        idle(6000)
+        assertEquals(string(R.string.ai_enhance), view(R.id.dictation_enhance).text.toString())
+    }
+
+    @Test fun failedRequestKeepsEverything() {
+        enhance()
+        click(R.id.ai_shorter)
+        llm.requests.last().second(LlmResult.TooLong)
+        idle()
+        assertEquals(string(R.string.ai_too_long), aiStatus)
+        assertEquals("1 2", aiText)
+        click(R.id.ai_status_action) // retry
+        assertEquals(2, llm.requests.size)
+        assertTrue("Make it shorter." in llm.lastRequest)
+        click(R.id.ai_status_action) // cancel
+        assertEquals(1, llm.cancelled)
+        llm.reply("too late")
+        idle()
+        assertEquals("1 2", aiText)
+        assertEquals("", aiStatus)
+    }
+
+    @Test fun neverWaitsForever() {
+        enhance()
+        click(R.id.ai_friendlier)
+        assertEquals(120_000, llm.timeoutMs)
+        idle(115_000)
+        assertEquals(0, llm.cancelled)
+        idle(10_000)
+        assertEquals(1, llm.cancelled)
+        assertEquals(string(R.string.ai_timed_out), aiStatus)
+        llm.reply("too late")
+        idle()
+        assertEquals("1 2", aiText)
+        // a timer of an older request must not stop the next one
+        click(R.id.ai_friendlier)
+        idle(60_000)
+        llm.reply("one")
+        idle()
+        click(R.id.ai_friendlier)
+        idle(70_000)
+        assertEquals(1, llm.cancelled)
+        llm.reply("two")
+        idle()
+        assertEquals("two", aiText)
+    }
+
+    @Test fun closingKeepsTheVersions() {
+        enhance()
+        click(R.id.ai_friendlier)
+        llm.reply("Version one")
+        idle()
+        click(R.id.ai_close)
+        assertEquals("1 2", padText)
+        assertEquals(string(R.string.ai_back_to_session), view(R.id.dictation_enhance).text.toString())
+        // the changed draft is a new version
+        click(R.id.dictation_pause)
+        speak(0, 200); speak(3, 600); speak(0, 600)
+        waitFor("more text") { padText == "1 2 3" }
+        click(R.id.dictation_enhance)
+        waitFor("AI mode") { isAiVisible }
+        assertEquals(version(2, 2), version)
+        assertEquals("1 2 3", aiText)
+    }
+
+    @Test fun aiSessionIsKeptLongerThanTheDraftButNotForever() {
+        enhance()
+        click(R.id.ai_friendlier)
+        controller.onWindowHidden()
+        assertFalse(isPadVisible || isAiVisible)
+        llm.reply("Answer after leaving")
+        idle(14 * 60_000)
+        controller.onMicrophoneKey()
+        idle()
+        assertTrue(isAiVisible)
+        assertEquals("Answer after leaving", aiText)
+        controller.onWindowHidden()
+        idle(15 * 60_000 + 1000)
+        controller.onMicrophoneKey()
+        idle()
+        assertFalse(isAiVisible)
+        assertTrue(isPadVisible)
+    }
+
+    @Test fun lockErasesTheAiSessionAndCancelsTheRequest() {
+        enhance()
+        click(R.id.ai_friendlier)
+        assertTrue(keepsScreenOn)
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
+        app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        idle()
+        assertEquals(1, llm.cancelled)
+        assertFalse(isAiVisible)
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
+        llm.reply("late")
+        controller.onMicrophoneKey()
+        idle()
+        assertTrue(isPadVisible)
+        assertEquals("", padText)
+    }
+
+    @Test fun unavailableModelIsExplained() {
+        llm.isAvailable = true
+        llm.state = LlmState.NO_CONNECTION
+        open()
+        speak(1, 600)
+        waitFor("text") { padText == "1" }
+        val button = view(R.id.dictation_enhance)
+        assertTrue(button.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG != 0)
+        val checks = llm.checks
+        llm.state = LlmState.READY
+        click(R.id.dictation_enhance)
+        assertFalse(isAiVisible)
+        assertEquals(string(R.string.ai_no_connection), state)
+        assertEquals(checks + 1, llm.checks) // tapping it also checks again
+        assertTrue(button.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG == 0)
+        idle(31_000)
+        assertEquals(checks + 2, llm.checks)
+        assertEquals(0, llm.requests.size)
+    }
+
+    @Test fun copiedMessageIsOnlyReadWhenAsked() {
+        ime.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", "Are you coming?"))
+        enhance()
+        click(R.id.ai_friendlier)
+        assertFalse("Are you coming?" in llm.lastRequest)
+        llm.reply("Hi")
+        idle()
+        click(R.id.ai_add_copied)
+        assertTrue("Are you coming?" in view(R.id.ai_copied_text).text)
+        click(R.id.ai_friendlier)
+        assertTrue("Are you coming?" in llm.lastRequest)
+        llm.reply("Hi")
+        idle()
+        click(R.id.ai_copied_remove)
+        click(R.id.ai_friendlier)
+        assertFalse("Are you coming?" in llm.lastRequest)
+    }
+
+    @Test fun anotherMessageStartsAnotherSession() {
+        enhance()
+        click(R.id.ai_friendlier)
+        llm.reply("Version one")
+        idle()
+        click(R.id.ai_close)
+        click(R.id.dictation_clear) // also ends the session
+        idle(6000)
+        click(R.id.dictation_pause)
+        speak(0, 200); speak(5, 600)
+        waitFor("text") { padText == "5" }
+        click(R.id.dictation_enhance)
+        waitFor("AI mode") { isAiVisible }
+        assertEquals("5", aiText)
+        click(R.id.ai_friendlier)
+        assertFalse("Version one" in llm.lastRequest)
+    }
+
+    @Test fun padIsAsHighAsTheKeyboardAndAiModeAsTheWindow() {
+        KeyboardSwitcher.getInstance().reloadMainKeyboard()
+        enhance()
+        click(R.id.ai_close)
+        fun layout() = repeat(2) {
+            inputView.measure(View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1500, View.MeasureSpec.EXACTLY))
+            inputView.layout(0, 0, 720, 1500)
+        }
+        layout()
+        val keyboard = inputView.findViewById<View>(R.id.main_keyboard_frame)
+        assertTrue(keyboard.height in 1..1499)
+        assertEquals(keyboard.top to keyboard.bottom, pad!!.top to pad!!.bottom)
+        click(R.id.dictation_enhance)
+        waitFor("AI mode") { isAiVisible }
+        layout()
+        assertEquals(0 to 1500, aiView!!.top to aiView!!.bottom)
     }
 
     @Test fun dictatedTextIsNeverLogged() {
