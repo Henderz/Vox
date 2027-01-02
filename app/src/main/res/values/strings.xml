@@ -736,6 +736,8 @@ New dictionary:
     <string name="icon_pack_description_Arcade" tools:keep="@string/icon_pack_description_Arcade">Chunky pixels from the 80s</string>
     <string name="style_name_Noir" tools:keep="@string/style_name_Noir">Noir</string>
     <string name="icon_pack_description_Noir" tools:keep="@string/icon_pack_description_Noir">A detective film in black and white</string>
+    <string name="style_name_SumiE" tools:keep="@string/style_name_SumiE">Sumi-e</string>
+    <string name="icon_pack_description_SumiE" tools:keep="@string/icon_pack_description_SumiE">Ink brush painting</string>
     <!-- Option for choosing colors -->
     <string name="theme_colors">Colors</string>
     <!-- Option for choosing colors for night mode -->
