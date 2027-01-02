@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Icon pack Arcane: open spellbook with a spark
+    Icon pack Arcane: open spellbook
     SPDX-License-Identifier: GPL-3.0-only
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -9,5 +9,5 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path android:fillColor="#FFF"
-        android:pathData="M22.4,20.5C19,19.8 15.4,20.2 12.65,22.6L12.65,13.6C15.4,11 19,10.6 22.4,11.3L22.4,20.5ZM1.6,20.5L1.6,11.3C5,10.6 8.6,11 11.35,13.6L11.35,22.6C8.6,20.2 5,19.8 1.6,20.5ZM7.2,5.4Q11.28,4.68 12,0.6Q12.72,4.68 16.8,5.4Q12.72,6.12 12,10.2Q11.28,6.12 7.2,5.4Z"/>
+        android:pathData="M1.1,17.6L1.1,9.2Q6.8,7.9 11.3,11.2L11.3,19.6Q6.8,16.3 1.1,17.6ZM22.9,17.6Q17.2,16.3 12.7,19.6L12.7,11.2Q17.2,7.9 22.9,9.2L22.9,17.6ZM22.9,20.55Q17.2,19.25 12,23.05Q6.8,19.25 1.1,20.55L1.1,18.75Q6.8,17.45 12,21.25Q17.2,17.45 22.9,18.75L22.9,20.55Z"/>
 </vector>
