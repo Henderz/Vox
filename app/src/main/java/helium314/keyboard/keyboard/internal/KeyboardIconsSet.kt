@@ -263,6 +263,12 @@ class KeyboardIconsSet private constructor() {
                 R.drawable.sym_keyboard_search_arsenal, R.drawable.sym_keyboard_go_arsenal, R.drawable.sym_keyboard_done_arsenal,
                 R.drawable.sym_keyboard_voice_arsenal, R.drawable.sym_keyboard_voice_off_arsenal, R.drawable.sym_keyboard_clipboard_arsenal,
                 R.drawable.sym_keyboard_settings_arsenal, R.drawable.sym_keyboard_smiley_arsenal),
+            KeyboardTheme.ICONS_COQUETTE to iconPack(
+                R.drawable.sym_keyboard_shift_coquette, R.drawable.sym_keyboard_shifted_coquette, R.drawable.sym_keyboard_shift_lock_coquette,
+                R.drawable.sym_keyboard_send_coquette, R.drawable.sym_keyboard_delete_coquette, R.drawable.sym_keyboard_return_coquette,
+                R.drawable.sym_keyboard_search_coquette, R.drawable.sym_keyboard_go_coquette, R.drawable.sym_keyboard_done_coquette,
+                R.drawable.sym_keyboard_voice_coquette, R.drawable.sym_keyboard_voice_off_coquette, R.drawable.sym_keyboard_clipboard_coquette,
+                R.drawable.sym_keyboard_settings_coquette, R.drawable.sym_keyboard_smiley_coquette),
         ) }
 
         /** Icons of the dictation pad and AI mode, and what they are called on the keyboard. */
