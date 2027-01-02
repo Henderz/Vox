@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack In Bloom: closed bud
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M16.8,11.6C16.29,13.48 14.89,14.63 13,14.93L13,19.21C14.13,17.82 16.12,17 18.46,17.15C17.87,20.41 15.56,22.53 12.99,22.37Q12.94,22.68 12.71,22.91Q12.41,23.2 12,23.2Q11.59,23.2 11.29,22.91Q11.06,22.68 11.01,22.37C8.44,22.53 6.13,20.41 5.54,17.15C7.88,17 9.87,17.82 11,19.21L11,14.93C9.11,14.63 7.71,13.48 7.2,11.6C6.2,8.4 7.6,4.6 12,1.2C16.4,4.6 17.8,8.4 16.8,11.6ZM12,12.8Q14.19,12.8 14.68,11.02Q14.69,10.98 14.7,10.94Q15.76,7.56 12,4.08Q8.24,7.56 9.3,10.94Q9.31,10.98 9.32,11.02Q9.81,12.8 12,12.8Z"/>
+</vector>

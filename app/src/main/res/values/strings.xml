@@ -738,6 +738,8 @@ New dictionary:
     <string name="icon_pack_description_Noir" tools:keep="@string/icon_pack_description_Noir">A detective film in black and white</string>
     <string name="style_name_SumiE" tools:keep="@string/style_name_SumiE">Sumi-e</string>
     <string name="icon_pack_description_SumiE" tools:keep="@string/icon_pack_description_SumiE">Ink brush painting</string>
+    <string name="style_name_InBloom" tools:keep="@string/style_name_InBloom">In Bloom</string>
+    <string name="icon_pack_description_InBloom" tools:keep="@string/icon_pack_description_InBloom">Buds, leaves and ladybirds</string>
     <!-- Option for choosing colors -->
     <string name="theme_colors">Colors</string>
     <!-- Option for choosing colors for night mode -->

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack In Bloom: seedling as a checkmark
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M9.45,19.65Q9.39,19.72 9.32,19.78Q9.13,19.97 8.88,20.06Q8.62,20.16 8.36,20.15Q8.09,20.14 7.84,20.03Q7.6,19.92 7.42,19.72L1.42,13.32Q1.23,13.13 1.14,12.88Q1.04,12.62 1.05,12.36Q1.06,12.09 1.17,11.84Q1.28,11.6 1.48,11.42Q1.67,11.23 1.92,11.14Q2.18,11.04 2.44,11.05Q2.71,11.06 2.96,11.17Q3.2,11.28 3.38,11.48L8.33,16.75L14.26,9.42C13.33,6.64 15.82,3.93 21.92,2.25C21.54,8.74 19.3,11.73 16.28,11.21L9.45,19.65Z"/>
+</vector>

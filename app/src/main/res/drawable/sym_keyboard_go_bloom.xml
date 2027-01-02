@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack In Bloom: garden trowel pointing right
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M8.66,13.2C8.26,13.86 7.53,14.3 6.7,14.3L2.9,14.3C1.63,14.3 0.6,13.27 0.6,12C0.6,10.73 1.63,9.7 2.9,9.7L6.7,9.7C7.53,9.7 8.26,10.14 8.66,10.8L12.26,10.8C12.14,8.91 11.71,7.22 10.8,5.4C10.2,4.1 11.2,3 12.6,3.4C16.8,4.6 20.6,8 23.3,12C20.6,16 16.8,19.4 12.6,20.6C11.2,21 10.2,19.9 10.8,18.6C11.71,16.78 12.14,15.09 12.26,13.2L8.66,13.2Z"/>
+</vector>
