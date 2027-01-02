@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Seaside: seagull as a checkmark
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M22,3.2C23.2,2.9 23.6,4.2 22.6,4.8C17.2,8 13.8,12.4 12.2,18.4C11.6,20.6 8.8,20.7 8,18.6C6.6,14.8 4.8,11.8 1.9,10.6C0.8,10.1 0.9,8.9 2,8.6C5.8,7.6 8.8,10 10.2,14.2C12.2,8.8 16.2,4.8 22,3.2Z"/>
+</vector>
