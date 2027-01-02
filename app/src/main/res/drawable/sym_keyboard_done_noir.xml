@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Noir: detective badge with a checkmark
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M20.09,10.45L23.31,14.88L18.49,17.47L17.03,22.75L12,20.6L6.97,22.75L5.51,17.47L0.69,14.88L3.91,10.45L2.93,5.07L8.4,4.82L12,0.7L15.6,4.82L21.07,5.07L20.09,10.45ZM10.66,13.7L8.08,11.12L6.32,12.88L10.74,17.3L17.72,9.75L15.88,8.05L10.66,13.7Z"/>
+</vector>

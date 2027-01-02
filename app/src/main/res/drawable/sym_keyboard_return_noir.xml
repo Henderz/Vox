@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Noir: stairs that go down to an arrow
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M14.55,11.95L14.55,16.95L8.2,16.95L8.2,21.2L1.2,15.2L8.2,9.2L8.2,13.45L11.05,13.45L11.05,8.45L15.45,8.45L15.45,3.25L21.8,3.25L21.8,6.75L18.95,6.75L18.95,11.95L14.55,11.95Z"/>
+</vector>

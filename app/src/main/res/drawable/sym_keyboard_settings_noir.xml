@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Noir: gear with a keyhole
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M16.67,5.14L18.47,3.1L20.9,5.53L18.86,7.33L20.15,10.44L22.86,10.28L22.86,13.72L20.15,13.56L18.86,16.67L20.9,18.47L18.47,20.9L16.67,18.86L13.56,20.15L13.72,22.86L10.28,22.86L10.44,20.15L7.33,18.86L5.53,20.9L3.1,18.47L5.14,16.67L3.85,13.56L1.14,13.72L1.14,10.28L3.85,10.44L5.14,7.33L3.1,5.53L5.53,3.1L7.33,5.14L10.44,3.85L10.28,1.14L13.72,1.14L13.56,3.85L16.67,5.14ZM10.5,12.68L9.2,17L14.8,17L13.5,12.68C14.34,12.17 14.9,11.25 14.9,10.2C14.9,8.6 13.6,7.3 12,7.3C10.4,7.3 9.1,8.6 9.1,10.2C9.1,11.25 9.66,12.17 10.5,12.68Z"/>
+</vector>
