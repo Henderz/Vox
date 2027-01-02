@@ -739,7 +739,7 @@ New dictionary:
     <string name="style_name_SumiE" tools:keep="@string/style_name_SumiE">Sumi-e</string>
     <string name="icon_pack_description_SumiE" tools:keep="@string/icon_pack_description_SumiE">Ink brush painting</string>
     <string name="style_name_InBloom" tools:keep="@string/style_name_InBloom">In Bloom</string>
-    <string name="icon_pack_description_InBloom" tools:keep="@string/icon_pack_description_InBloom">Buds, leaves and ladybirds</string>
+    <string name="icon_pack_description_InBloom" tools:keep="@string/icon_pack_description_InBloom">Buds, leaves and flowers</string>
     <!-- Option for choosing colors -->
     <string name="theme_colors">Colors</string>
     <!-- Option for choosing colors for night mode -->
