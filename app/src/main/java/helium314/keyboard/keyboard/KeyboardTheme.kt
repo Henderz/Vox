@@ -93,7 +93,8 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
 
         const val ICONS_ARSENAL = "Arsenal"
         const val ICONS_COQUETTE = "Coquette"
-        val ICON_PACKS = arrayOf(ICONS_ARSENAL, ICONS_COQUETTE)
+        const val ICONS_SPOOKY = "Spooky"
+        val ICON_PACKS = arrayOf(ICONS_ARSENAL, ICONS_COQUETTE, ICONS_SPOOKY)
         /** The icons of the styles can be used with another style too. The others are packs that don't have every icon. */
         val ICON_STYLES = STYLES + ICON_PACKS
 
