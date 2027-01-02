@@ -107,7 +107,7 @@ class DictationPadView(context: Context, attrs: AttributeSet?) : LinearLayout(co
         this.listener = listener
         val style = PadStyle()
         this.style = style
-        setBackgroundColor(style.background)
+        style.background(this)
         text.setTextColor(style.text)
         text.setHintTextColor(style.changingText)
         state.setTextColor(style.text)

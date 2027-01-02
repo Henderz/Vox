@@ -119,7 +119,7 @@ class AiView(context: Context, attrs: AttributeSet?) : LinearLayout(context, att
         this.listener = listener
         val style = PadStyle()
         this.style = style
-        setBackgroundColor(style.background)
+        style.background(this)
         for (view in listOf(title, copiedText, text, status, instruction)) view.setTextColor(style.text)
         for (view in listOf(caption, micState)) view.setTextColor(style.changingText)
         instruction.setHintTextColor(style.changingText)

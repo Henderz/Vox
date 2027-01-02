@@ -10,7 +10,11 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toDrawable
 import helium314.keyboard.latin.common.ColorType
+import helium314.keyboard.latin.common.GlossyColors
+import helium314.keyboard.latin.common.GlossyKeyDrawable
+import helium314.keyboard.latin.common.StardustDrawable
 import helium314.keyboard.latin.settings.Settings
 
 /** Colors of the pad and AI mode, from the theme of the keyboard. */
@@ -31,11 +35,19 @@ internal class PadStyle {
         .map { ColorUtils.setAlphaComponent(it, 255) }
         .let { all -> all.firstOrNull { ColorUtils.calculateContrast(it, mainButton) >= 4.5 } ?: all.first() }
 
-    fun button(view: TextView) = button(view, button, text)
-    fun mainButton(view: TextView) = button(view, mainButton, mainButtonText)
+    private val glossyPalette = (colors as? GlossyColors)?.palette
 
-    private fun button(button: TextView, background: Int, foreground: Int) {
-        val shape = GradientDrawable().apply {
+    fun background(view: View) {
+        view.background = glossyPalette?.let { StardustDrawable(it) } ?: background.toDrawable()
+    }
+
+    fun button(view: TextView) = button(view, button, text, false)
+    fun mainButton(view: TextView) = button(view, mainButton, mainButtonText, true)
+
+    private fun button(button: TextView, background: Int, foreground: Int, isMain: Boolean) {
+        val shape = if (glossyPalette != null) GlossyKeyDrawable(glossyPalette, isGlowInside = true)
+            .apply { look = if (isMain) GlossyKeyDrawable.Look.ACCENT else GlossyKeyDrawable.Look.KEY }
+        else GradientDrawable().apply {
             setColor(background)
             cornerRadius = button.resources.displayMetrics.density * 8
         }

@@ -35,6 +35,9 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.common.Constants;
+import helium314.keyboard.latin.common.GlossyColors;
+import helium314.keyboard.latin.common.GlossyKeyDrawable;
+import helium314.keyboard.latin.common.KeyStars;
 import helium314.keyboard.latin.common.StringUtilsKt;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.suggestions.MoreSuggestions;
@@ -99,6 +102,11 @@ public class KeyboardView extends View {
     private final Paint mPaint = new Paint();
     private final Paint.FontMetrics mFontMetrics = new Paint.FontMetrics();
 
+    /** Only for themes that have them. */
+    @Nullable
+    private final KeyStars mKeyStars;
+    private final float mRimWidth;
+
     public KeyboardView(final Context context, final AttributeSet attrs) {
         this(context, attrs, R.attr.keyboardViewStyle);
     }
@@ -106,6 +114,7 @@ public class KeyboardView extends View {
     public KeyboardView(final Context context, final AttributeSet attrs, final int defStyle) {
         super(context, attrs, defStyle);
         mColors = Settings.getValues().mColors;
+        mKeyStars = mColors instanceof GlossyColors ? new KeyStars(((GlossyColors)mColors).getPalette()) : null;
 
         final TypedArray keyboardViewAttr = context.obtainStyledAttributes(attrs,
                 R.styleable.KeyboardView, defStyle, R.style.KeyboardView);
@@ -125,7 +134,9 @@ public class KeyboardView extends View {
 
         mSpacebarIconWidthRatio = keyboardViewAttr.getFloat(
                 R.styleable.KeyboardView_spacebarIconWidthRatio, 1.0f);
-        mKeyHintLetterPadding = keyboardViewAttr.getDimension(
+        // the rim of glossy keys needs some space
+        mRimWidth = mKeyStars != null ? 3.5f * getResources().getDisplayMetrics().density : 0f;
+        mKeyHintLetterPadding = mRimWidth + keyboardViewAttr.getDimension(
                 R.styleable.KeyboardView_keyHintLetterPadding, 0.0f);
         mKeyPopupHintLetter = Settings.getValues().mShowsPopupHints
                 ? keyboardViewAttr.getString(R.styleable.KeyboardView_keyPopupHintLetter)
@@ -278,6 +289,11 @@ public class KeyboardView extends View {
         }
     }
 
+    /** Panels that are shown above the keyboard, they have another background. */
+    private boolean isSmallPanel() {
+        return this instanceof PopupKeysKeyboardView || this instanceof MoreSuggestionsView;
+    }
+
     private void onDrawKeyboard(@NonNull final Canvas canvas) {
         final Keyboard keyboard = getKeyboard();
         if (keyboard == null) {
@@ -298,6 +314,9 @@ public class KeyboardView extends View {
                 // Need to draw keyboard background on {@link #mOffscreenBuffer}.
                 canvas.drawColor(Color.BLACK, PorterDuff.Mode.CLEAR);
                 background.draw(canvas);
+            }
+            if (mKeyStars != null && !isSmallPanel()) {
+                mKeyStars.draw(canvas, keyboard, getPaddingLeft(), getPaddingTop());
             }
             // Draw all keys.
             for (final Key key : keyboard.getSortedKeys()) {
@@ -368,6 +387,7 @@ public class KeyboardView extends View {
             bgY = -padding.top;
             bgX = -padding.left;
         }
+        if (background instanceof GlossyKeyDrawable) ((GlossyKeyDrawable)background).setLook(GlossyKeyDrawable.Look.Companion.of(key));
         background.setBounds(0, 0, bgWidth, bgHeight);
         canvas.translate(bgX, bgY);
         background.draw(canvas);
@@ -492,7 +512,7 @@ public class KeyboardView extends View {
                 // The hint letter is placed at top-right corner of the key. Used mainly on phone.
                 final float hintDigitWidth = TypefaceUtils.getReferenceDigitWidth(paint);
                 final float hintLabelWidth = TypefaceUtils.getStringWidth(hintLabel, paint);
-                hintBaseline = -paint.ascent();
+                hintBaseline = mRimWidth * 0.7f - paint.ascent();
                 hintX = isFunctionalKeyAndRoundedStyle
                         ? keyWidth - hintBaseline
                         : keyWidth - mKeyHintLetterPadding - Math.max(hintDigitWidth, hintLabelWidth) / 2.0f;
@@ -517,7 +537,7 @@ public class KeyboardView extends View {
                 hintBaseline = -mFontMetrics.top;
             } else { // key.hasHintLetter()
                 // The hint letter is placed at top-right corner of the key. Used mainly on phone.
-                hintBaseline = 0;
+                hintBaseline = mRimWidth * 0.7f;
                 hintX = isFunctionalKeyAndRoundedStyle
                         ? keyWidth - iconSize * 1.5f
                         : keyWidth - mKeyHintLetterPadding - iconSize;

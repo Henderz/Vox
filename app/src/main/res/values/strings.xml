@@ -743,6 +743,9 @@ New dictionary:
     <string name="theme_name_velvet_berry" tools:keep="@string/theme_name_velvet_berry">Velvet Berry</string>
     <!-- Name of a dark color theme -->
     <string name="theme_name_cold_steel" tools:keep="@string/theme_name_cold_steel">Cold Steel</string>
+    <!-- Setting for some color themes: shiny keys with glowing edges, and stars around them -->
+    <string name="glossy_keys">Glossy keys and stars</string>
+    <string name="glossy_keys_summary">For Neon Orchid, Velvet Berry and Cold Steel. Not used with the Holo style.</string>
     <!-- Theme name for dynamic colors light theme -->
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Dynamic colors</string>
     <!-- Theme name for blue-gray theme -->
