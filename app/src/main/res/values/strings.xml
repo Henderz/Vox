@@ -737,6 +737,12 @@ New dictionary:
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">Darker</string>
     <!-- Theme name for black theme (based on old amoled black) -->
     <string name="theme_name_black" tools:keep="@string/theme_name_black">Black</string>
+    <!-- Name of a dark color theme -->
+    <string name="theme_name_neon_orchid" tools:keep="@string/theme_name_neon_orchid">Neon Orchid</string>
+    <!-- Name of a dark color theme -->
+    <string name="theme_name_velvet_berry" tools:keep="@string/theme_name_velvet_berry">Velvet Berry</string>
+    <!-- Name of a dark color theme -->
+    <string name="theme_name_cold_steel" tools:keep="@string/theme_name_cold_steel">Cold Steel</string>
     <!-- Theme name for dynamic colors light theme -->
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Dynamic colors</string>
     <!-- Theme name for blue-gray theme -->

@@ -54,6 +54,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val THEME_DARK = "dark"
         const val THEME_DARKER = "darker"
         const val THEME_BLACK = "black"
+        const val THEME_NEON_ORCHID = "neon_orchid"
+        const val THEME_VELVET_BERRY = "velvet_berry"
+        const val THEME_COLD_STEEL = "cold_steel"
         const val THEME_DYNAMIC = "dynamic"
         const val THEME_BLUE_GRAY = "blue_gray"
         const val THEME_BROWN = "brown"
@@ -71,6 +74,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             if (prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) == STYLE_HOLO) THEME_HOLO_WHITE else null,
             THEME_DARKER,
             THEME_BLACK,
+            THEME_NEON_ORCHID,
+            THEME_VELVET_BERRY,
+            THEME_COLD_STEEL,
             if (!isNight) THEME_BLUE_GRAY else null,
             if (!isNight) THEME_BROWN else null,
             THEME_CHOCOLATE,
@@ -212,6 +218,45 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     ContextCompat.getColor(context, R.color.background_amoled_dark),
                     ContextCompat.getColor(context, R.color.key_text_color_lxx_dark),
                     ContextCompat.getColor(context, R.color.key_hint_letter_color_lxx_dark),
+                    keyboardBackground = backgroundImage
+                )
+                THEME_NEON_ORCHID -> DefaultColors( // charcoal violet with electric orchid
+                    themeStyle,
+                    hasBorders,
+                    "#B91CE0".toColorInt(),
+                    "#17121F".toColorInt(),
+                    "#332A45".toColorInt(),
+                    "#251E33".toColorInt(),
+                    "#332A45".toColorInt(),
+                    "#F5F2F8".toColorInt(),
+                    "#B3A6C7".toColorInt(),
+                    gesture = "#D946F5".toColorInt(),
+                    keyboardBackground = backgroundImage
+                )
+                THEME_VELVET_BERRY -> DefaultColors( // wine aubergine with hot magenta
+                    themeStyle,
+                    hasBorders,
+                    "#E0116F".toColorInt(),
+                    "#210C18".toColorInt(),
+                    "#451B34".toColorInt(),
+                    "#331427".toColorInt(),
+                    "#451B34".toColorInt(),
+                    "#FFEDF3".toColorInt(),
+                    "#D3A3B8".toColorInt(),
+                    gesture = "#FF2A8D".toColorInt(),
+                    keyboardBackground = backgroundImage
+                )
+                THEME_COLD_STEEL -> DefaultColors( // gunmetal and navy with cobalt
+                    themeStyle,
+                    hasBorders,
+                    "#2563EB".toColorInt(),
+                    "#12171D".toColorInt(),
+                    "#1F2E45".toColorInt(),
+                    "#18212D".toColorInt(),
+                    "#1F2E45".toColorInt(),
+                    "#EDF1F5".toColorInt(),
+                    "#9AABBF".toColorInt(),
+                    gesture = "#3D8BFF".toColorInt(),
                     keyboardBackground = backgroundImage
                 )
                 THEME_BLUE_GRAY -> DefaultColors(

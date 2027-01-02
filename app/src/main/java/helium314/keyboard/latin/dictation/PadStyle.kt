@@ -20,7 +20,11 @@ internal class PadStyle {
     /** opaque, because the keyboard is still there */
     val background = ColorUtils.setAlphaComponent(colors.get(ColorType.MAIN_BACKGROUND), 255)
     val changingText = ColorUtils.blendARGB(text, background, 0.35f)
-    private val button = colors.get(ColorType.FUNCTIONAL_KEY_BACKGROUND)
+    // the one that is easier to see
+    private val button = listOf(ColorType.KEY_BACKGROUND, ColorType.FUNCTIONAL_KEY_BACKGROUND)
+        .map { ColorUtils.setAlphaComponent(colors.get(it), 255) }
+        .filter { ColorUtils.calculateContrast(text, it) >= 4.5 }
+        .maxByOrNull { ColorUtils.calculateContrast(it, background) } ?: colors.get(ColorType.FUNCTIONAL_KEY_BACKGROUND)
     private val mainButton = ColorUtils.setAlphaComponent(colors.get(ColorType.ACTION_KEY_BACKGROUND), 255)
     // the icon color of some themes is hard to read for text
     private val mainButtonText = listOf(colors.get(ColorType.ACTION_KEY_ICON), text, Color.BLACK, Color.WHITE)
