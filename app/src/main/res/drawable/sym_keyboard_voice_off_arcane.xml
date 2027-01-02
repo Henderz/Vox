@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arcane: crystal ball as a microphone, crossed out
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M18.3,8.3C18.3,10.14 17.52,11.79 16.26,12.94L7.36,4.04C8.51,2.78 10.16,2 12,2C15.48,2 18.3,4.82 18.3,8.3ZM16.2,22.2L7.8,22.2L10.33,18.44C6.21,17.66 3.1,14.04 3.1,9.7C3.1,9.33 3.12,8.96 3.17,8.6L4.26,8.6C4.41,12.74 7.82,16.05 12,16.05C12.23,16.05 12.47,16.04 12.7,16.02L13.41,16.74L13.6,18.6L13.77,18.6L16.2,22.2ZM20.69,22.11L2.29,3.71L3.71,2.29L22.11,20.69L20.69,22.11ZM20.9,9.7C20.9,11.9 20.1,13.91 18.78,15.46L17.29,13.97C18.74,12.61 19.66,10.72 19.74,8.6L20.83,8.6C20.88,8.96 20.9,9.33 20.9,9.7Z"/>
+</vector>

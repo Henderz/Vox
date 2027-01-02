@@ -281,6 +281,12 @@ class KeyboardIconsSet private constructor() {
                 R.drawable.sym_keyboard_search_seaside, R.drawable.sym_keyboard_go_seaside, R.drawable.sym_keyboard_done_seaside,
                 R.drawable.sym_keyboard_voice_seaside, R.drawable.sym_keyboard_voice_off_seaside, R.drawable.sym_keyboard_clipboard_seaside,
                 R.drawable.sym_keyboard_settings_seaside, R.drawable.sym_keyboard_smiley_seaside),
+            KeyboardTheme.ICONS_ARCANE to iconPack(
+                R.drawable.sym_keyboard_shift_arcane, R.drawable.sym_keyboard_shifted_arcane, R.drawable.sym_keyboard_shift_lock_arcane,
+                R.drawable.sym_keyboard_send_arcane, R.drawable.sym_keyboard_delete_arcane, R.drawable.sym_keyboard_return_arcane,
+                R.drawable.sym_keyboard_search_arcane, R.drawable.sym_keyboard_go_arcane, R.drawable.sym_keyboard_done_arcane,
+                R.drawable.sym_keyboard_voice_arcane, R.drawable.sym_keyboard_voice_off_arcane, R.drawable.sym_keyboard_clipboard_arcane,
+                R.drawable.sym_keyboard_settings_arcane, R.drawable.sym_keyboard_smiley_arcane),
         ) }
 
         /** Icons of the dictation pad and AI mode, and what they are called on the keyboard. */

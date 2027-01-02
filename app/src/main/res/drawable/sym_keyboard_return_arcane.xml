@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arcane: rune in the shape of an arrow
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M20.4,5.5L20.4,16.2L6.1,16.2L10.45,20.55L8.75,22.25L1.5,15L8.75,7.75L10.45,9.45L6.1,13.8L18,13.8L18,5.5L16.2,3.7L19.2,0.7L22.2,3.7L20.4,5.5Z"/>
+</vector>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arcane: magnifying glass with a crescent moon
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M22.6,20.2L22.6,22.6L20.2,22.6L14.38,16.6C13.08,17.48 11.5,18 9.8,18C5.27,18 1.6,14.33 1.6,9.8C1.6,5.27 5.27,1.6 9.8,1.6C14.33,1.6 18,5.27 18,9.8C18,11.5 17.48,13.08 16.6,14.38L22.6,20.2ZM16,9.8Q16,7.23 14.18,5.42Q12.37,3.6 9.8,3.6Q7.23,3.6 5.42,5.42Q3.6,7.23 3.6,9.8Q3.6,12.37 5.42,14.18Q7.23,16 9.8,16Q12.37,16 14.18,14.18Q16,12.37 16,9.8ZM13.46,12.21C12.69,13.35 11.38,14.1 9.9,14.1C7.53,14.1 5.6,12.17 5.6,9.8C5.6,7.43 7.53,5.5 9.9,5.5C9.92,5.5 9.93,5.5 9.95,5.5C8.9,6.18 8.2,7.36 8.2,8.7C8.2,10.8 9.9,12.5 12,12.5C12.52,12.5 13.01,12.4 13.46,12.21Z"/>
+</vector>

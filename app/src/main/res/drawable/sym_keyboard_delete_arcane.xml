@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arcane: potion bottle lying on its side with an x
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M18.4,3.9L20.8,3.9L22.8,5.9L22.8,18.1L20.8,20.1L18.4,20.1L9.6,14L5.5,14L5.5,15.4L3.9,15.4L3.9,8.6L5.5,8.6L5.5,10L9.6,10L18.4,3.9ZM15.34,8.56L13.86,10.04L15.82,12L13.86,13.96L15.34,15.44L17.3,13.48L19.26,15.44L20.74,13.96L18.78,12L20.74,10.04L19.26,8.56L17.3,10.52L15.34,8.56ZM2.75,13.8L1,13.8L1,10.2L2.75,10.2L2.75,13.8Z"/>
+</vector>
