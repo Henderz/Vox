@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arcade: pixel microphone, crossed out
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M5,3.6L6.4,3.6L6.4,5L7.8,5L7.8,6.4L9.2,6.4L9.2,7.8L10.6,7.8L10.6,9.2L12,9.2L12,10.6L13.4,10.6L13.4,12L14.8,12L14.8,13.4L16.2,13.4L16.2,14.8L17.6,14.8L17.6,16.2L19,16.2L19,17.6L20.4,17.6L20.4,19L21.8,19L21.8,21.8L20.4,21.8L20.4,20.4L19,20.4L19,21.8L5,21.8L5,19L10.6,19L10.6,17.6L6.4,17.6L6.4,16.2L3.6,16.2L3.6,14.8L2.2,14.8L2.2,7.8L5,7.8L5,13.4L6.4,13.4L6.4,14.8L13.4,14.8L13.4,13.4L9.2,13.4L9.2,12L7.8,12L7.8,7.8L6.4,7.8L6.4,6.4L5,6.4L5,5L3.6,5L3.6,3.6L2.2,3.6L2.2,2.2L5,2.2L5,3.6ZM14.8,3.6L16.2,3.6L16.2,10.6L14.8,10.6L14.8,9.2L13.4,9.2L13.4,7.8L12,7.8L12,6.4L10.6,6.4L10.6,5L9.2,5L9.2,2.2L14.8,2.2L14.8,3.6ZM21.8,14.8L19,14.8L19,7.8L21.8,7.8L21.8,14.8ZM13.4,19L17.6,19L17.6,17.6L13.4,17.6L13.4,19Z"/>
+</vector>

@@ -732,6 +732,8 @@ New dictionary:
     <string name="icon_pack_description_Arcane" tools:keep="@string/icon_pack_description_Arcane">Spellbooks, potions and wands</string>
     <string name="style_name_Cafe" tools:keep="@string/style_name_Cafe">Café</string>
     <string name="icon_pack_description_Cafe" tools:keep="@string/icon_pack_description_Cafe">Coffee, biscuits and rainy days</string>
+    <string name="style_name_Arcade" tools:keep="@string/style_name_Arcade">Arcade</string>
+    <string name="icon_pack_description_Arcade" tools:keep="@string/icon_pack_description_Arcade">Chunky pixels from the 80s</string>
     <!-- Option for choosing colors -->
     <string name="theme_colors">Colors</string>
     <!-- Option for choosing colors for night mode -->
