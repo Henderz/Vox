@@ -46,7 +46,7 @@ class EffectPalette(val accent: Int, val glow: Int, val background: Int, val key
             )
         }
 
-        /** Only dark themes can have effects at the moment. */
+        /** Only dark themes can have effects. */
         fun isDark(colors: Colors) =
             ColorUtils.calculateLuminance(opaque(colors.get(ColorType.KEY_TEXT))) > ColorUtils.calculateLuminance(opaque(colors.get(ColorType.MAIN_BACKGROUND)))
 
