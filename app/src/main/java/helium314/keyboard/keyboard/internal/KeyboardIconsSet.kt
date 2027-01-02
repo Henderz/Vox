@@ -234,25 +234,36 @@ class KeyboardIconsSet private constructor() {
             }
         } }
 
-        private val keyboardIconsArsenal by lazy { mapOf(
-            NAME_SHIFT_KEY to                   R.drawable.sym_keyboard_shift_arsenal,
-            NAME_SHIFT_KEY_SHIFTED to           R.drawable.sym_keyboard_shifted_arsenal,
-            NAME_SHIFT_KEY_LOCKED to            R.drawable.sym_keyboard_shift_lock_arsenal,
-            NAME_DELETE_KEY to                  R.drawable.sym_keyboard_delete_arsenal,
-            NAME_ENTER_KEY to                   R.drawable.sym_keyboard_return_arsenal,
-            NAME_GO_KEY to                      R.drawable.sym_keyboard_go_arsenal,
-            NAME_SEARCH_KEY to                  R.drawable.sym_keyboard_search_arsenal,
-            NAME_SEND_KEY to                    R.drawable.sym_keyboard_send_arsenal,
-            NAME_DONE_KEY to                    R.drawable.sym_keyboard_done_arsenal,
-            NAME_SHORTCUT_KEY_DISABLED to       R.drawable.sym_keyboard_voice_off_arsenal,
-            ToolbarKey.VOICE.name.lowercase(Locale.US) to     R.drawable.sym_keyboard_voice_arsenal,
-            ToolbarKey.CLIPBOARD.name.lowercase(Locale.US) to R.drawable.sym_keyboard_clipboard_arsenal,
-            ToolbarKey.SETTINGS.name.lowercase(Locale.US) to  R.drawable.sym_keyboard_settings_arsenal,
-            ToolbarKey.EMOJI.name.lowercase(Locale.US) to     R.drawable.sym_keyboard_smiley_arsenal,
-        ) }
+        private fun iconPack(shift: Int, shifted: Int, shiftLock: Int, send: Int, delete: Int, enter: Int, search: Int, go: Int, done: Int,
+                voice: Int, voiceOff: Int, clipboard: Int, settings: Int, emoji: Int) = mapOf(
+            NAME_SHIFT_KEY to shift,
+            NAME_SHIFT_KEY_SHIFTED to shifted,
+            NAME_SHIFT_KEY_LOCKED to shiftLock,
+            NAME_SEND_KEY to send,
+            NAME_DELETE_KEY to delete,
+            NAME_ENTER_KEY to enter,
+            NAME_SEARCH_KEY to search,
+            NAME_GO_KEY to go,
+            NAME_DONE_KEY to done,
+            ToolbarKey.VOICE.name.lowercase(Locale.US) to voice,
+            NAME_SHORTCUT_KEY_DISABLED to voiceOff,
+            ToolbarKey.CLIPBOARD.name.lowercase(Locale.US) to clipboard,
+            ToolbarKey.SETTINGS.name.lowercase(Locale.US) to settings,
+            ToolbarKey.EMOJI.name.lowercase(Locale.US) to emoji,
+        )
 
-        /** To add a pack, put its icons here and its name into [KeyboardTheme.ICON_STYLES]. Missing icons are fine. */
-        private val iconPacks by lazy { mapOf(KeyboardTheme.ICONS_ARSENAL to keyboardIconsArsenal) }
+        /**
+         * To add a pack, put its icons here and its name into [KeyboardTheme.ICON_PACKS]. The name and the description for the settings are in
+         * strings.xml (style_name_ and icon_pack_description_). Packs don't need every icon of the keyboard.
+         */
+        private val iconPacks by lazy { mapOf(
+            KeyboardTheme.ICONS_ARSENAL to iconPack(
+                R.drawable.sym_keyboard_shift_arsenal, R.drawable.sym_keyboard_shifted_arsenal, R.drawable.sym_keyboard_shift_lock_arsenal,
+                R.drawable.sym_keyboard_send_arsenal, R.drawable.sym_keyboard_delete_arsenal, R.drawable.sym_keyboard_return_arsenal,
+                R.drawable.sym_keyboard_search_arsenal, R.drawable.sym_keyboard_go_arsenal, R.drawable.sym_keyboard_done_arsenal,
+                R.drawable.sym_keyboard_voice_arsenal, R.drawable.sym_keyboard_voice_off_arsenal, R.drawable.sym_keyboard_clipboard_arsenal,
+                R.drawable.sym_keyboard_settings_arsenal, R.drawable.sym_keyboard_smiley_arsenal),
+        ) }
 
         /** Icons of the dictation pad and AI mode, and what they are called on the keyboard. */
         private val usedElsewhere by lazy { mapOf(
@@ -270,7 +281,7 @@ class KeyboardIconsSet private constructor() {
                     KeyboardTheme.STYLE_ROUNDED -> listOfNotNull(keyboardIconsRounded[name], id)
                     else -> listOfNotNull(id, keyboardIconsRounded[name])
                 }
-                val packs = iconPacks.mapNotNull { it.value[name] }
+                val packs = iconPacks.entries.sortedByDescending { it.key == iconStyle }.mapNotNull { it.value[name] }
                 name to if (iconStyle in iconPacks) packs + styles else styles + packs
             }
 

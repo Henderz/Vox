@@ -40,6 +40,7 @@ fun <T: Any> ListPickerDialog(
     title: (@Composable () -> Unit)? = null,
     selectedItem: T? = null,
     getItemName: (@Composable (T) -> String) = { it.toString() },
+    getItemDescription: (@Composable (T) -> String?) = { null },
     confirmImmediately: Boolean = true,
     showRadioButtons: Boolean = true,
     description: String? = null,
@@ -95,10 +96,21 @@ fun <T: Any> ListPickerDialog(
                                             selected = item
                                         }
                                     )
-                                Text(
-                                    text = getItemName(item),
-                                    modifier = Modifier.weight(1f),
-                                )
+                                val itemDescription = getItemDescription(item)
+                                if (itemDescription == null)
+                                    Text(
+                                        text = getItemName(item),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                else
+                                    Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                                        Text(getItemName(item))
+                                        Text(
+                                            text = itemDescription,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                             }
                         }
                     }

@@ -719,8 +719,9 @@ New dictionary:
     <string name="icon_style">Icon pack</string>
     <!-- Style name for Rounded style -->
     <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Rounded</string>
-    <!-- Name of an icon pack with weapons -->
+    <!-- Names of icon packs, each with a short description that is shown below the name -->
     <string name="style_name_Arsenal" tools:keep="@string/style_name_Arsenal">Arsenal</string>
+    <string name="icon_pack_description_Arsenal" tools:keep="@string/icon_pack_description_Arsenal">Bombs, bullets and targets</string>
     <!-- Option for choosing colors -->
     <string name="theme_colors">Colors</string>
     <!-- Option for choosing colors for night mode -->

@@ -132,7 +132,8 @@ fun createAppearanceSettings(context: Context) = listOf(
             setting,
             items,
             Defaults.PREF_ICON_STYLE(ctx.prefs()),
-            { ctx.prefs().edit { remove(Settings.PREF_ICON_STYLE) } }
+            { ctx.prefs().edit { remove(Settings.PREF_ICON_STYLE) } },
+            getItemDescription = { if (it in KeyboardTheme.ICON_PACKS) it.getStringResourceOrName("icon_pack_description_", ctx) else null },
         ) {
             KeyboardIconsSet.needsReload = true // only relevant for Settings.PREF_CUSTOM_ICON_NAMES
             KeyboardSwitcher.getInstance().setThemeNeedsReload()

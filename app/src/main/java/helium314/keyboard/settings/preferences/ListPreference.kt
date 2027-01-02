@@ -21,6 +21,7 @@ fun <T: Any> ListPreference(
     default: T,
     onDefault: (() -> Unit)? = null,
     description: String? = null,
+    getItemDescription: @Composable (T) -> String? = { null },
     onChanged: (T) -> Unit = { }
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
@@ -43,6 +44,7 @@ fun <T: Any> ListPreference(
             selectedItem = selected,
             title = { Text(setting.title) },
             getItemName = { it.first },
+            getItemDescription = { getItemDescription(it.second) },
             description = description,
             onDefault = {
                 onDefault?.let {
