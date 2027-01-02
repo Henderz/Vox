@@ -118,7 +118,6 @@
     <string name="day_night_mode_summary">A aparencia seguirá os axustes do sistema</string>
     <string name="theme_navbar">Cor da barra de navegación</string>
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Claro</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Branco Holo</string>
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">Escuro</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">Máis escuro</string>
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Cores dinámicas</string>

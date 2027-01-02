@@ -48,12 +48,10 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
     companion object {
         // old themes, now called styles
         const val STYLE_MATERIAL = "Material"
-        const val STYLE_HOLO = "Holo"
         const val STYLE_ROUNDED = "Rounded"
 
         // new themes that are just colors
         const val THEME_LIGHT = "light"
-        const val THEME_HOLO_WHITE = "holo_white"
         const val THEME_DARK = "dark"
         const val THEME_DARKER = "darker"
         const val THEME_BLACK = "black"
@@ -71,10 +69,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val THEME_PINK = "pink"
         const val THEME_SAND = "sand"
         const val THEME_VIOLETTE = "violette"
-        fun getAvailableDefaultColors(prefs: SharedPreferences, isNight: Boolean) = listOfNotNull(
+        fun getAvailableDefaultColors(isNight: Boolean) = listOfNotNull(
             if (!isNight) THEME_LIGHT else null, THEME_DARK,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) THEME_DYNAMIC else null,
-            if (prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) == STYLE_HOLO) THEME_HOLO_WHITE else null,
             THEME_DARKER,
             THEME_BLACK,
             THEME_NEON_ORCHID,
@@ -91,11 +88,10 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             if (!isNight) THEME_SAND else null,
             THEME_VIOLETTE
         )
-        val STYLES = arrayOf(STYLE_MATERIAL, STYLE_HOLO, STYLE_ROUNDED)
+        val STYLES = arrayOf(STYLE_MATERIAL, STYLE_ROUNDED)
 
         // These should be aligned with Keyboard.themeId and Keyboard.Case.keyboardTheme
         // attributes' values in attrs.xml.
-        private const val THEME_ID_HOLO_BASE = 0
         private const val THEME_ID_LXX_BASE = 1
         private const val THEME_ID_LXX_BASE_BORDER = 2
         private const val THEME_ID_ROUNDED_BASE = 3
@@ -103,7 +99,6 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         private const val DEFAULT_THEME_ID = THEME_ID_LXX_BASE
 
         private val KEYBOARD_THEMES = arrayOf(
-            KeyboardTheme(THEME_ID_HOLO_BASE, R.style.KeyboardTheme_HoloBase),
             KeyboardTheme(THEME_ID_LXX_BASE, R.style.KeyboardTheme_LXX_Base),
             KeyboardTheme(THEME_ID_LXX_BASE_BORDER, R.style.KeyboardTheme_LXX_Base_Border),
             KeyboardTheme(THEME_ID_ROUNDED_BASE, R.style.KeyboardTheme_Rounded_Base),
@@ -129,7 +124,6 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             val borders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
                 || isGlossy(currentThemeName(context), style!!, prefs)
             val matchingId = when (style) {
-                STYLE_HOLO -> THEME_ID_HOLO_BASE
                 STYLE_ROUNDED -> if (borders) THEME_ID_ROUNDED_BASE_BORDER else THEME_ID_ROUNDED_BASE
                 else -> if (borders) THEME_ID_LXX_BASE_BORDER else THEME_ID_LXX_BASE
             }
@@ -152,7 +146,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         val GLOSSY_THEMES = listOf(THEME_NEON_ORCHID, THEME_VELVET_BERRY, THEME_COLD_STEEL)
 
         private fun isGlossy(themeName: String, themeStyle: String, prefs: SharedPreferences) = themeName in GLOSSY_THEMES
-            && themeStyle != STYLE_HOLO && prefs.getBoolean(Settings.PREF_GLOSSY_KEYS, Defaults.PREF_GLOSSY_KEYS)
+            && prefs.getBoolean(Settings.PREF_GLOSSY_KEYS, Defaults.PREF_GLOSSY_KEYS)
 
         /** [glow] is a lighter variant of the [accent] color. */
         private fun darkThemeColors(
@@ -217,20 +211,6 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     "#364248".toColorInt(),
                     ContextCompat.getColor(context, R.color.key_text_color_lxx_dark),
                     ContextCompat.getColor(context, R.color.key_hint_letter_color_lxx_dark),
-                    keyboardBackground = backgroundImage
-                )
-                THEME_HOLO_WHITE -> DefaultColors(
-                    themeStyle,
-                    hasBorders,
-                    Color.WHITE,
-                    "#282828".toColorInt(),
-                    Color.WHITE, // drawable is transparent
-                    "#444444".toColorInt(), // should be 222222, but the key drawable is already grey
-                    Color.WHITE,
-                    Color.WHITE,
-                    "#282828".toColorInt(),
-                    Color.WHITE,
-                    "#80FFFFFF".toColorInt(),
                     keyboardBackground = backgroundImage
                 )
                 THEME_DARKER -> DefaultColors(

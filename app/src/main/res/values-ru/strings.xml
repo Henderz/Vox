@@ -252,7 +252,6 @@
     <string name="save_log">Сохранить журнал</string>
     <string name="popup_keys_layout" tools:keep="@string/popup_keys_layout">Раскладка</string>
     <string name="more_autocorrect_summary">Автоматически исправлять даже если поле ввода не требует этого</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo (белая)</string>
     <string name="language_switch_key_switch_both">Смена обоих</string>
     <string name="up" tools:keep="@string/up">Вверх</string>
     <string name="remove_dictionary_message">Вы действительно хотите удалить пользовательский словарь \"%s\"?</string>

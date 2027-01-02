@@ -288,7 +288,6 @@
     <string name="hidden_features_summary">Tampilkan fitur yang mungkin luput dari perhatian</string>
     <string name="show_horizontal_space_swipe">Gerakan geser bilah spasi horizontal</string>
     <string name="show_vertical_space_swipe">Gerakan geser bilah spasi vertikal</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo Putih</string>
     <string name="theme_name_indigo" tools:keep="@string/theme_name_indigo">Ungu lembayung</string>
     <string name="gnu_gpl">Lisensi Publik Umum GPU v3.0</string>
     <string name="subtype_xdq">Kaitag</string>

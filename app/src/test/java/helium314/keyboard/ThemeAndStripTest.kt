@@ -52,7 +52,7 @@ class ThemeAndStripTest {
         val prefs = context.prefs()
         Settings.init(context)
         for (theme in listOf(KeyboardTheme.THEME_NEON_ORCHID, KeyboardTheme.THEME_VELVET_BERRY, KeyboardTheme.THEME_COLD_STEEL)) {
-            for (isNight in listOf(false, true)) assertTrue(theme in KeyboardTheme.getAvailableDefaultColors(prefs, isNight), theme)
+            for (isNight in listOf(false, true)) assertTrue(theme in KeyboardTheme.getAvailableDefaultColors(isNight), theme)
             assertNotEquals(theme, theme.getStringResourceOrName("theme_name_", context))
             prefs.edit { putString(Settings.PREF_THEME_COLORS, theme); putString(Settings.PREF_THEME_COLORS_NIGHT, theme) }
             val colors = KeyboardTheme.getColorsForCurrentTheme(context)

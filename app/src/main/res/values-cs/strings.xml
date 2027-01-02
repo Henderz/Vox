@@ -259,7 +259,6 @@
     <string name="button_load_custom">Načíst soubor</string>
     <string name="user_dict_add_word_button">Přidat slovo</string>
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Světlý</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo bílá</string>
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">Tmavý</string>
     <string name="theme_name_blue_gray" tools:keep="@string/theme_name_blue_gray">Modrošedý</string>
     <string name="settings_screen_about">O aplikaci</string>

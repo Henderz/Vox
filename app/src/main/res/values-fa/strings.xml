@@ -360,7 +360,6 @@
     <string name="theme_colors_night">رنگ‌ها (شب)</string>
     <string name="theme_navbar">رنگی کردن نوار ناوبری (Navigation bar)</string>
     <string name="theme_name_light" tools:keep="@string/theme_name_light">روشن</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">سفید هولو</string>
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">تیره</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">تیره‌تر</string>
     <string name="theme_name_black" tools:keep="@string/theme_name_black">سیاه</string>

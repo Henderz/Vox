@@ -324,7 +324,6 @@
     <string name="after_emoji">Velja tjáningartákn í tjáningartáknasýn</string>
     <string name="remove_dictionary_message">Á í alvörunni að skipta út notanda-viðbætta orðasafninu \"%s\"?</string>
     <string name="add_dictionary">Veldu orðasafn til að bæta við. Orðasöfn á .dict sniði er hægt að sækja %s.</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Geislandi hvítt</string>
     <string name="day_night_mode_summary">Útlit mun fylgja kerfisstillingum</string>
     <string name="remove_redundant_popups">Fjarlægja ónotaða smáglugga</string>
     <string name="replace_dictionary_message">Á í alvörunni að skipta út notanda-viðbætta orðasafninu \"%1$s\"?\n\nFyrirliggjandi orðasafn:\n%2$s\n\nNýtt orðasafn:\n%3$s</string>

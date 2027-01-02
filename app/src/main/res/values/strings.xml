@@ -729,8 +729,6 @@ New dictionary:
     <string name="theme_navbar">Color navigation bar</string>
     <!-- Theme name for light theme -->
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Light</string>
-    <!-- Theme name for holo white theme -->
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo White</string>
     <!-- Theme name for dark theme (based on old no-border dark) -->
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">Dark</string>
     <!-- Theme name for darker theme (based on old border dark), todo: re-consider that stupid name -->
@@ -745,7 +743,7 @@ New dictionary:
     <string name="theme_name_cold_steel" tools:keep="@string/theme_name_cold_steel">Cold Steel</string>
     <!-- Setting for some color themes: shiny keys with glowing edges, and stars around them -->
     <string name="glossy_keys">Glossy keys and stars</string>
-    <string name="glossy_keys_summary">For Neon Orchid, Velvet Berry and Cold Steel. Not used with the Holo style.</string>
+    <string name="glossy_keys_summary">For Neon Orchid, Velvet Berry and Cold Steel.</string>
     <!-- Theme name for dynamic colors light theme -->
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Dynamic colors</string>
     <!-- Theme name for blue-gray theme -->

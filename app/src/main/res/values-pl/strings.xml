@@ -279,7 +279,6 @@
     <string name="save_log">Zapisz dziennik zdarzeń</string>
     <string name="popup_keys_layout" tools:keep="@string/popup_keys_layout">Układ</string>
     <string name="more_autocorrect_summary">Włącza autokorektę, nawet jeśli nie jest to wyraźnie wymagane przez pole wprowadzania</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Białe Holo</string>
     <string name="language_switch_key_switch_both">Zmień oba</string>
     <string name="available_dictionary_experimental">%s (eksperymentalny)</string>
     <string name="layout_symbols" tools:keep="@string/layout_symbols">Symbole</string>

@@ -3,6 +3,7 @@ package helium314.keyboard.latin
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import helium314.keyboard.compat.isDeviceLocked
 import helium314.keyboard.compat.isUserLocked
@@ -20,6 +21,7 @@ import helium314.keyboard.latin.database.ClipboardDao
 import helium314.keyboard.latin.dictionary.DictionaryInfoUtils
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.settings.customIconNames
 import helium314.keyboard.latin.settings.SettingsSubtype
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
 import helium314.keyboard.latin.settings.createPrefKeyForBooleanSettings
@@ -56,6 +58,25 @@ fun checkVersionUpgrade(context: Context) {
     val oldVersion = prefs.getInt(Settings.PREF_VERSION_CODE, 0)
     if (oldVersion != BuildConfig.VERSION_CODE)
         AppUpgrade.onUpgrade(context)
+    replaceRemovedStyles(prefs) // always, because restored settings can have the current version code too
+}
+
+/** The Holo style, its icons and the theme Holo White don't exist any more, so use what is most similar. */
+internal fun replaceRemovedStyles(prefs: SharedPreferences) {
+    val holo = "Holo"
+    val hadHoloStyle = prefs.getString(Settings.PREF_THEME_STYLE, null) == holo
+    val icons = customIconNames(prefs)
+    prefs.edit {
+        for (key in listOf(Settings.PREF_THEME_STYLE, Settings.PREF_ICON_STYLE))
+            if (prefs.getString(key, null) == holo) putString(key, KeyboardTheme.STYLE_MATERIAL)
+        for (key in listOf(Settings.PREF_THEME_COLORS, Settings.PREF_THEME_COLORS_NIGHT))
+            if (prefs.getString(key, null) == "holo_white") putString(key, KeyboardTheme.THEME_DARKER)
+        // every icon of the old set has the same name in the Material set
+        if (icons.values.any { it.endsWith("_holo") })
+            putString(Settings.PREF_CUSTOM_ICON_NAMES, Json.encodeToString(icons.mapValues { it.value.replace(Regex("_holo$"), "_lxx") }))
+        // there were no glossy keys with this style
+        if (hadHoloStyle) putBoolean(Settings.PREF_GLOSSY_KEYS, false)
+    }
 }
 
 fun transferOldPinnedClips(context: Context) {

@@ -252,7 +252,6 @@
     <string name="theme_colors_night">Colores (noche)</string>
     <string name="theme_navbar">Seguir color en la barra de navegación</string>
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Claro</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Claro Holo</string>
     <string name="theme_name_pink" tools:keep="@string/theme_name_pink">Rosa</string>
     <string name="theme_name_sand" tools:keep="@string/theme_name_sand">Arena</string>
     <string name="auto_user_color">Escoger colores automáticamente</string>

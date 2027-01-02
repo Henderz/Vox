@@ -192,7 +192,6 @@
     <string name="theme_name_pink" tools:keep="@string/theme_name_pink">Рожевий</string>
     <string name="theme_name_violette" tools:keep="@string/theme_name_violette">Віолетта</string>
     <string name="theme_name_brown" tools:keep="@string/theme_name_brown">Коричневий</string>
-    <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo Біла</string>
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Динамічні кольори</string>
     <string name="theme_name_chocolate" tools:keep="@string/theme_name_chocolate">Шоколад</string>
     <string name="theme_name_sand" tools:keep="@string/theme_name_sand">Пісок</string>
