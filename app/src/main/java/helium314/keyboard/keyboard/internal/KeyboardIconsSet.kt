@@ -3,6 +3,7 @@ package helium314.keyboard.keyboard.internal
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.drawable.Drawable
+import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.latin.R
@@ -18,14 +19,19 @@ class KeyboardIconsSet private constructor() {
     var iconIds = emptyMap<String, Int>()
         private set
     private val iconsByName = HashMap<String, Drawable>(80)
+    /** Only what the selected icon pack has, empty if it's an icon style. */
+    private var packIds = emptyMap<String, Int>()
 
     fun loadIcons(context: Context) {
         val prefs = context.prefs()
         val iconStyle = prefs.getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(prefs))
-        val defaultIds = when (iconStyle) {
+        packIds = iconPacks[iconStyle].orEmpty()
+        // what is not in the pack looks like the style of the keyboard
+        val baseStyle = if (iconStyle in iconPacks) Defaults.PREF_ICON_STYLE(prefs) else iconStyle
+        val defaultIds = when (baseStyle) {
             KeyboardTheme.STYLE_ROUNDED -> keyboardIconsRounded
             else -> keyboardIconsMaterial
-        }
+        } + packIds
         val overrideIds = customIconIds(context, prefs)
         val ids = if (overrideIds.isEmpty()) defaultIds else defaultIds + overrideIds
         if (!needsReload && ids == iconIds) return
@@ -51,6 +57,10 @@ class KeyboardIconsSet private constructor() {
     fun getNewDrawable(name: String?, context: Context): Drawable? = name?.lowercase(Locale.US)?.let { name ->
         (iconIds[name] ?: iconIds[alternativeNames[name]])?.let { ContextCompat.getDrawable(context, it)?.mutate() }
     }
+
+    /** For icons outside of the keyboard, which are only different with an icon pack. */
+    @DrawableRes
+    fun fromIconPack(@DrawableRes icon: Int): Int = packIds[usedElsewhere[icon]] ?: icon
 
     companion object {
         private val TAG = KeyboardIconsSet::class.simpleName
@@ -224,14 +234,44 @@ class KeyboardIconsSet private constructor() {
             }
         } }
 
+        private val keyboardIconsArsenal by lazy { mapOf(
+            NAME_SHIFT_KEY to                   R.drawable.sym_keyboard_shift_arsenal,
+            NAME_SHIFT_KEY_SHIFTED to           R.drawable.sym_keyboard_shifted_arsenal,
+            NAME_SHIFT_KEY_LOCKED to            R.drawable.sym_keyboard_shift_lock_arsenal,
+            NAME_DELETE_KEY to                  R.drawable.sym_keyboard_delete_arsenal,
+            NAME_ENTER_KEY to                   R.drawable.sym_keyboard_return_arsenal,
+            NAME_GO_KEY to                      R.drawable.sym_keyboard_go_arsenal,
+            NAME_SEARCH_KEY to                  R.drawable.sym_keyboard_search_arsenal,
+            NAME_SEND_KEY to                    R.drawable.sym_keyboard_send_arsenal,
+            NAME_DONE_KEY to                    R.drawable.sym_keyboard_done_arsenal,
+            NAME_SHORTCUT_KEY_DISABLED to       R.drawable.sym_keyboard_voice_off_arsenal,
+            ToolbarKey.VOICE.name.lowercase(Locale.US) to     R.drawable.sym_keyboard_voice_arsenal,
+            ToolbarKey.CLIPBOARD.name.lowercase(Locale.US) to R.drawable.sym_keyboard_clipboard_arsenal,
+            ToolbarKey.SETTINGS.name.lowercase(Locale.US) to  R.drawable.sym_keyboard_settings_arsenal,
+            ToolbarKey.EMOJI.name.lowercase(Locale.US) to     R.drawable.sym_keyboard_smiley_arsenal,
+        ) }
+
+        /** To add a pack, put its icons here and its name into [KeyboardTheme.ICON_STYLES]. Missing icons are fine. */
+        private val iconPacks by lazy { mapOf(KeyboardTheme.ICONS_ARSENAL to keyboardIconsArsenal) }
+
+        /** Icons of the dictation pad and AI mode, and what they are called on the keyboard. */
+        private val usedElsewhere by lazy { mapOf(
+            R.drawable.sym_keyboard_voice_rounded to ToolbarKey.VOICE.name.lowercase(Locale.US),
+            R.drawable.sym_keyboard_send_rounded to  NAME_SEND_KEY,
+            R.drawable.ic_dictation_delete to        NAME_DELETE_KEY,
+            R.drawable.ic_dictation_new_line to      NAME_ENTER_KEY,
+        ) }
+
         fun getAllIcons(context: Context): Map<String, List<Int>> {
             // currently active style first
             val iconStyle = context.prefs().getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(context.prefs()))
             val iconsMap = keyboardIconsMaterial.entries.associateTo(HashMap()) { (name, id) ->
-                name to when (iconStyle) {
+                val styles = when (iconStyle) {
                     KeyboardTheme.STYLE_ROUNDED -> listOfNotNull(keyboardIconsRounded[name], id)
                     else -> listOfNotNull(id, keyboardIconsRounded[name])
                 }
+                val packs = iconPacks.mapNotNull { it.value[name] }
+                name to if (iconStyle in iconPacks) packs + styles else styles + packs
             }
 
             // add legacy shift icons

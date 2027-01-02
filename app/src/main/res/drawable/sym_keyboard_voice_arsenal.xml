@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arsenal: microphone made of a bullet
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M8.5,7.3C8.5,4.4 10.3,1.9 12,1C13.7,1.9 15.5,4.4 15.5,7.3zM8.5,8.8H15.5V11.5a3.5,3.5 0 0 1 -7,0z"/>
+    <path android:strokeColor="#FFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M5.6,11.3a6.4,6.4 0 0 0 12.8,0M12,17.7V21.6M8.4,21.7H15.6"/>
+</vector>

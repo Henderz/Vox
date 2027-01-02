@@ -84,6 +84,17 @@ Don't change a recommended value without asking the owner.
 
 Code ported from [Hex](https://github.com/anomalyco/hex) (MIT) needs a note with the original file, and its license stays in `assets/licenses`.
 
+## Appearance
+
+Colors, effects and icons are independent, and every combination must work:
+
+- Themes in `KeyboardTheme` are only colors. Never add an effect to a single theme.
+- `EffectColors` draws glossy keys and stars with the colors of any theme, and `EffectPalette` keeps them readable. Both have a switch that
+  follows the theme until the user changes it (`EFFECT_THEMES`). They are only for dark themes at the moment.
+- Icon packs are in `KeyboardIconsSet`. They don't need every icon, and custom icons are more important. Icons must be original artwork,
+  one color, and without `fillType` because of Android 5.
+- Settings of something that was removed are replaced in `upgradeAppearance`, which also runs after restoring a backup.
+
 ## Naming
 
 - The application ID is `com.vox.keyboard`, for debug builds too, and the visible name is "Vox Keyboard".

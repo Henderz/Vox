@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon pack Arsenal: pistol with muzzle flash
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFF"
+        android:pathData="M0.25,11.88V9.91L0.82,8.98H1.38V8.14H2.50V8.98H13.91V8.23H14.93V8.98H15.68V11.88zM2.12,9.73L1.84,11.22h0.56L2.69,9.73zM3.25,9.73L2.97,11.22h0.56L3.81,9.73zM4.37,9.73L4.09,11.22h0.56L4.93,9.73z"/>
+    <path android:fillColor="#FFF"
+        android:pathData="M15.59,9.54h1.12v1.78h-1.12z"/>
+    <path android:fillColor="#FFF"
+        android:pathData="M0.63,12.53H15.21V14.03H8.95L8.39,14.96H6.33L5.02,19.73Q4.93,20.01,4.65,20.01H0.82Q0.35,20.01,0.44,19.54L1.94,14.31Q2.03,13.75,1.19,13.37z"/>
+    <path android:strokeColor="#FFF" android:strokeWidth="0.98" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M9.14,13.75V15.34Q9.14,16.27,8.20,16.27H6.14"/>
+    <path android:fillColor="#FFF"
+        android:pathData="M15.78,5.14L18.39,7.11L19.24,3.93L20.45,7.29L23.44,6.36L21.57,9.54L23.82,11.41L21.01,12.25L21.85,15.71L19.05,13.84L16.43,15.99L16.99,12.90L18.49,10.57L16.99,8.23z"/>
+</vector>
