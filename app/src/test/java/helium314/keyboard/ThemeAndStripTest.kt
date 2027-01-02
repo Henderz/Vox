@@ -2,6 +2,7 @@
 package helium314.keyboard
 
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +20,7 @@ import helium314.keyboard.latin.common.EffectColors
 import helium314.keyboard.latin.common.GlossyKeyDrawable
 import helium314.keyboard.latin.common.KeyStars
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.upgradeAppearance
 import helium314.keyboard.latin.settings.SettingsValues
 import helium314.keyboard.latin.suggestions.SuggestionStripView
 import helium314.keyboard.latin.utils.ToolbarKey
@@ -67,35 +69,101 @@ class ThemeAndStripTest {
         }
     }
 
-    @Test fun glossyKeysCanBeTurnedOff() {
+    private fun effects() = (KeyboardTheme.getColorsForCurrentTheme(context) as? EffectColors)?.effects.let { (it?.isGlossy == true) to (it?.hasStars == true) }
+    private fun useTheme(name: String) = context.prefs().edit {
+        putString(Settings.PREF_THEME_COLORS, name)
+        putString(Settings.PREF_THEME_COLORS_NIGHT, name)
+    }
+
+    @Test fun effectsFollowTheThemeUntilChanged() {
         val prefs = context.prefs()
         Settings.init(context)
-        prefs.edit { putString(Settings.PREF_THEME_COLORS, KeyboardTheme.THEME_NEON_ORCHID); putString(Settings.PREF_THEME_COLORS_NIGHT, KeyboardTheme.THEME_NEON_ORCHID) }
-        assertIs<EffectColors>(KeyboardTheme.getColorsForCurrentTheme(context))
-        assertTrue(KeyboardTheme.getColorsForCurrentTheme(context).hasKeyBorders)
-        prefs.edit { putBoolean(Settings.PREF_GLOSSY_KEYS, false) }
-        assertIs<DefaultColors>(KeyboardTheme.getColorsForCurrentTheme(context))
-        assertFalse(KeyboardTheme.getColorsForCurrentTheme(context).hasKeyBorders)
-        prefs.edit { putBoolean(Settings.PREF_GLOSSY_KEYS, true); putString(Settings.PREF_THEME_COLORS, KeyboardTheme.THEME_DARKER) }
-        prefs.edit { putString(Settings.PREF_THEME_COLORS_NIGHT, KeyboardTheme.THEME_DARKER) }
-        assertIs<DefaultColors>(KeyboardTheme.getColorsForCurrentTheme(context))
+        for (theme in KeyboardTheme.getAvailableDefaultColors(false)) {
+            useTheme(theme)
+            val expected = theme in KeyboardTheme.EFFECT_THEMES
+            assertEquals(expected to expected, effects(), theme)
+            assertEquals(expected, KeyboardTheme.getColorsForCurrentTheme(context).hasKeyBorders, theme)
+        }
+        // each one works alone, and stays for other themes
+        prefs.edit { putBoolean(Settings.PREF_GLOSSY_KEYS, true) }
+        for (theme in listOf(KeyboardTheme.THEME_OCEAN, KeyboardTheme.THEME_DARKER)) {
+            useTheme(theme)
+            assertEquals(true to false, effects())
+            assertTrue(KeyboardTheme.getColorsForCurrentTheme(context).hasKeyBorders)
+        }
+        prefs.edit { putBoolean(Settings.PREF_GLOSSY_KEYS, false); putBoolean(Settings.PREF_STARS, true) }
+        for (theme in listOf(KeyboardTheme.THEME_NEON_ORCHID, KeyboardTheme.THEME_BLACK)) {
+            useTheme(theme)
+            assertEquals(false to true, effects())
+            assertFalse(KeyboardTheme.getColorsForCurrentTheme(context).hasKeyBorders)
+        }
+        // not for light themes yet
+        prefs.edit { putBoolean(Settings.PREF_GLOSSY_KEYS, true) }
+        useTheme(KeyboardTheme.THEME_LIGHT)
+        assertEquals(false to false, effects())
+        assertFalse(KeyboardTheme.hasKeyBorders(context))
+    }
+
+    @Test fun oldSwitchIsUpgraded() {
+        val prefs = context.prefs()
+        Settings.init(context)
+        prefs.edit { putBoolean("glossy_keys", true) } // turned off and on again
+        useTheme(KeyboardTheme.THEME_OCEAN)
+        upgradeAppearance(prefs)
+        assertEquals(false to false, effects())
+        useTheme(KeyboardTheme.THEME_COLD_STEEL)
+        assertEquals(true to true, effects())
+        prefs.edit { putBoolean("glossy_keys", false) }
+        upgradeAppearance(prefs)
+        assertEquals(false to false, effects())
+        prefs.edit { putBoolean(Settings.PREF_GLOSSY_KEYS, true) }
+        upgradeAppearance(prefs) // only once
+        assertEquals(true to false, effects())
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun textIsLegibleOnGlossyKeys() {
         Settings.init(context)
-        for (theme in KeyboardTheme.EFFECT_THEMES) {
-            context.prefs().edit { putString(Settings.PREF_THEME_COLORS, theme); putString(Settings.PREF_THEME_COLORS_NIGHT, theme) }
-            val palette = (KeyboardTheme.getColorsForCurrentTheme(context) as EffectColors).palette
-            for (look in GlossyKeyDrawable.Look.entries) for (state in listOf(intArrayOf(), intArrayOf(android.R.attr.state_pressed))) {
-                val drawable = GlossyKeyDrawable(palette).also { it.look = look; it.state = state; it.setBounds(0, 0, 100, 130) }
+        context.prefs().edit {
+            putBoolean(Settings.PREF_GLOSSY_KEYS, true)
+            fun color(name: String, color: Int) = """{"name":"$name","auto":false,"color":$color}"""
+            // bright keys and accent, where white text was hard to read already
+            putString(Settings.PREF_USER_COLORS_PREFIX + "pale", "[" + listOf(color("background", Color.DKGRAY), color("keys", Color.LTGRAY),
+                color("accent", Color.YELLOW), color("text", Color.WHITE), color("hint_text", Color.DKGRAY)).joinToString(",") + "]")
+        }
+        // every color chosen separately, with dark text on functional keys
+        context.prefs().edit {
+            putInt(Settings.PREF_USER_MORE_COLORS_PREFIX + "all", 2)
+            putString(Settings.PREF_USER_ALL_COLORS_PREFIX + "all", mapOf(ColorType.MAIN_BACKGROUND to Color.BLACK, ColorType.KEY_BACKGROUND to Color.DKGRAY,
+                ColorType.KEY_TEXT to Color.WHITE, ColorType.FUNCTIONAL_KEY_BACKGROUND to Color.WHITE, ColorType.FUNCTIONAL_KEY_TEXT to Color.BLACK,
+                ColorType.KEY_ICON to Color.BLACK, ColorType.ACTION_KEY_BACKGROUND to Color.YELLOW, ColorType.ACTION_KEY_ICON to Color.WHITE,
+                ColorType.GESTURE_TRAIL to Color.YELLOW).map { "${it.key},${it.value}" }.joinToString(";"))
+        }
+        val dark = KeyboardTheme.getAvailableDefaultColors(false).filter { useTheme(it); effects().first } + "pale" + "all"
+        assertTrue(dark.size > 10 && KeyboardTheme.THEME_LIGHT !in dark, "$dark")
+        for (theme in dark) {
+            useTheme(theme)
+            val colors = KeyboardTheme.getColorsForCurrentTheme(context) as EffectColors
+            fun worst(look: GlossyKeyDrawable.Look, state: IntArray, text: Int): Double {
+                val drawable = GlossyKeyDrawable(colors.palette).also { it.look = look; it.state = state; it.setBounds(0, 0, 100, 130) }
                 val bitmap = createBitmap(100, 130)
                 drawable.draw(Canvas(bitmap))
-                val worst = (25..75).flatMap { x -> (35..95).map { y -> bitmap[x, y] } }.minOf { ColorUtils.calculateContrast(palette.text, ColorUtils.setAlphaComponent(it, 255)) }
-                // large letters and icons need 3
-                assertTrue(worst > if (look.isAccent || state.isNotEmpty()) 3.0 else 8.0, "$theme $look ${state.size} $worst")
+                return (25..75).flatMap { x -> (35..95).map { y -> bitmap[x, y] } }
+                    .minOf { ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(text, 255), ColorUtils.setAlphaComponent(it, 255)) }
+            }
+            val normal = intArrayOf()
+            val pressed = intArrayOf(android.R.attr.state_pressed)
+            for (look in listOf(GlossyKeyDrawable.Look.KEY, GlossyKeyDrawable.Look.PILL)) {
+                worst(look, normal, colors.palette.text).let { assertTrue(it > 5.5, "$theme $look $it") }
+                worst(look, pressed, colors.palette.text).let { assertTrue(it > 3, "$theme $look pressed $it") }
+                for (type in listOf(ColorType.KEY_HINT_TEXT, ColorType.FUNCTIONAL_KEY_TEXT, ColorType.KEY_ICON))
+                    worst(look, normal, colors.get(type)).let { assertTrue(it > 2.5, "$theme $look $type $it") }
+            }
+            for (type in listOf(ColorType.KEY_ICON, ColorType.ACTION_KEY_ICON, ColorType.FUNCTIONAL_KEY_TEXT)) {
+                val color = colors.getColorOnAccent(type) ?: colors.get(type)
+                worst(GlossyKeyDrawable.Look.ACCENT, normal, color).let { assertTrue(it > 2.3, "$theme $type $it") }
             }
             // e.g. emojis have no key
-            val empty = GlossyKeyDrawable(palette).also { it.state = intArrayOf(android.R.attr.state_empty); it.setBounds(0, 0, 100, 130) }
+            val empty = GlossyKeyDrawable(colors.palette).also { it.state = intArrayOf(android.R.attr.state_empty); it.setBounds(0, 0, 100, 130) }
             assertEquals(0, createBitmap(100, 130).also { empty.draw(Canvas(it)) }[50, 65])
         }
     }

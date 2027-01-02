@@ -122,7 +122,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         fun getKeyboardTheme(context: Context): KeyboardTheme {
             val prefs = context.prefs()
             val style = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)
-            val borders = hasKeyBorders(currentThemeName(context), prefs)
+            val borders = hasKeyBorders(context)
             val matchingId = when (style) {
                 STYLE_ROUNDED -> if (borders) THEME_ID_ROUNDED_BASE_BORDER else THEME_ID_ROUNDED_BASE
                 else -> if (borders) THEME_ID_LXX_BASE_BORDER else THEME_ID_LXX_BASE
@@ -142,17 +142,27 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         else
             context.prefs().getString(Settings.PREF_THEME_COLORS, Defaults.PREF_THEME_COLORS)!!
 
-        /** Themes that can have glossy keys and stars. */
+        /** Themes that have glossy keys and stars, unless the user chose something else. */
         val EFFECT_THEMES = listOf(THEME_NEON_ORCHID, THEME_VELVET_BERRY, THEME_COLD_STEEL)
 
-        private fun getEffects(themeName: String, prefs: SharedPreferences): KeyboardEffects {
-            val isOn = themeName in EFFECT_THEMES && prefs.getBoolean(Settings.PREF_GLOSSY_KEYS, Defaults.PREF_GLOSSY_KEYS)
-            return KeyboardEffects(isOn, isOn)
+        /** Whether the effects are on for the current theme if the user never changed them. */
+        fun getDefaultForEffects(context: Context) = currentThemeName(context) in EFFECT_THEMES
+
+        private fun getEffects(context: Context): KeyboardEffects {
+            val prefs = context.prefs()
+            val default = getDefaultForEffects(context)
+            val effects = KeyboardEffects(prefs.getBoolean(Settings.PREF_GLOSSY_KEYS, default), prefs.getBoolean(Settings.PREF_STARS, default))
+            if (!effects.isAny) return effects
+            val style = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)!!
+            val colors = getThemeColors(currentThemeName(context), style, true, context, prefs, isNight(context), null)
+            return if (EffectPalette.isDark(colors)) effects else KeyboardEffects(false, false)
         }
 
+        fun hasKeyBorders(context: Context) = hasKeyBorders(context, getEffects(context))
+
         /** Glossy keys always have borders. */
-        private fun hasKeyBorders(themeName: String, prefs: SharedPreferences) =
-            prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS) || getEffects(themeName, prefs).isGlossy
+        private fun hasKeyBorders(context: Context, effects: KeyboardEffects) =
+            context.prefs().getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS) || effects.isGlossy
 
         @JvmStatic
         fun getColorsForCurrentTheme(context: Context): Colors {
@@ -161,8 +171,8 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             val themeName = currentThemeName(context)
             val themeStyle = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)
 
-            val effects = getEffects(themeName, prefs)
-            val hasBorders = hasKeyBorders(themeName, prefs)
+            val effects = getEffects(context)
+            val hasBorders = hasKeyBorders(context, effects)
             val ownBackground = Settings.readUserBackgroundImage(context, isNight)
 
             val colors = getThemeColors(themeName, themeStyle!!, hasBorders, context, prefs, isNight, ownBackground)

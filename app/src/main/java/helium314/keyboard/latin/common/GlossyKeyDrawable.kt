@@ -85,8 +85,8 @@ class GlossyKeyDrawable(private val palette: EffectPalette, private val isGlowIn
         val base = if (isAccent) palette.accent else palette.key
         val colors = when {
             isAccent -> intArrayOf(mix(base, Color.WHITE, if (key.isPressed) 0.3f else 0.16f), base, mix(base, Color.BLACK, 0.12f))
-            key.isPressed -> intArrayOf(mix(base, palette.accent, 0.5f), mix(base, palette.accent, 0.45f), mix(base, palette.accent, 0.7f))
-            else -> intArrayOf(mix(base, palette.background, 0.3f), mix(base, palette.background, 0.4f), mix(base, palette.accent, 0.16f))
+            key.isPressed -> intArrayOf(mix(base, palette.pressed, 0.5f), mix(base, palette.pressed, 0.45f), mix(base, palette.pressed, 0.7f))
+            else -> intArrayOf(mix(base, palette.glassEnd, 0.3f), mix(base, palette.glassEnd, 0.4f), mix(base, palette.pressed, 0.16f))
         }
         paint.style = Paint.Style.FILL
         paint.shader = LinearGradient(0f, body.top, 0f, body.bottom, colors, floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)

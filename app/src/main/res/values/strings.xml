@@ -48,6 +48,12 @@
     <string name="settings_screen_advanced">Advanced</string>
     <!-- Settings screen title for keyboard theme settings -->
     <string name="settings_screen_theme">Theme</string>
+    <!-- Title of the settings for the shape and size of keys -->
+    <string name="settings_category_key_style">Key style</string>
+    <!-- Title of the settings for visual effects of the keyboard -->
+    <string name="settings_category_effects">Effects</string>
+    <!-- Title of the settings for icons on the keyboard -->
+    <string name="settings_category_icons">Icons</string>
     <!-- Settings category title for Preference/Input settings -->
     <string name="settings_category_input">Input</string>
     <!-- Settings category title for Preference/Additional keys settings -->
@@ -741,9 +747,12 @@ New dictionary:
     <string name="theme_name_velvet_berry" tools:keep="@string/theme_name_velvet_berry">Velvet Berry</string>
     <!-- Name of a dark color theme -->
     <string name="theme_name_cold_steel" tools:keep="@string/theme_name_cold_steel">Cold Steel</string>
-    <!-- Setting for some color themes: shiny keys with glowing edges, and stars around them -->
-    <string name="glossy_keys">Glossy keys and stars</string>
-    <string name="glossy_keys_summary">For Neon Orchid, Velvet Berry and Cold Steel.</string>
+    <!-- Setting that draws shiny keys with glowing edges -->
+    <string name="glossy_keys">Glossy keys</string>
+    <string name="glossy_keys_summary">Always has key borders. Only for dark themes.</string>
+    <!-- Setting that draws small stars and faint colored clouds behind the keys -->
+    <string name="stars">Stars and nebula</string>
+    <string name="stars_summary">Drawn around the keys. Only for dark themes.</string>
     <!-- Theme name for dynamic colors light theme -->
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Dynamic colors</string>
     <!-- Theme name for blue-gray theme -->
